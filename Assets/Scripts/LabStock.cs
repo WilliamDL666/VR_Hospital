@@ -14,6 +14,9 @@ public sealed partial class NursingLab {
     UnityEngine.UI.Text batchValue;
     float zoom=1;
     bool IsStock=>Task!=null&&Task.kind=="cart"&&!AtBrief&&!AtBed;
+    // Desktop S01 exams keep physical tray labels, but never pair a SKU
+    // with its correct destination in the HUD. Keep VR and C01 unchanged.
+    bool HideStockTrayHint=>exam&&role=="S"&&!player.vr&&Code=="S01";
     string ReturnKey=>player.vr?"Y":"X";
     string InteractKey=>player.vr?"扳机":"E";
     Vector3 Trolley=>role=="C"?V(-.35f,1.01f,-2.633f):V(.26f,1.04f,.032f);
@@ -56,7 +59,7 @@ public sealed partial class NursingLab {
     string StockName=>Task.items[selected].name;
     string Required(int i)=>need[i]>0?need[i].ToString():"待核";
     string ItemLabel=>Task.items[selected].id+"  "+StockName+" × "+amount+StockUnit;
-    string PickHint=>service==Service.Return?"从 "+Tray(Zone(selected))+" 取回   "+ItemLabel:
+    string PickHint=>service==Service.Return?(HideStockTrayHint?"从推车取回   ":"从 "+Tray(Zone(selected))+" 取回   ")+ItemLabel:
         "拿取   "+ItemLabel+(exam?"":need[selected]>0?"     车内 "+packed[selected]+" / "+Required(selected)+StockUnit:"    数量待核");
     void PickRow(int i,bool rail=false){
         if(carrying>=0){Pop("手中批次已锁定，先放下或送回原位",true);return;}
@@ -109,7 +112,7 @@ public sealed partial class NursingLab {
     void ScanBatch(){
         if(carrying<0||scanned||undoPending||service!=Service.Pick||amount!=ledger.InHand)return;
         scanned=true;LogStep("读签核对 "+ItemLabel+" → "+Tray(Zone(selected)));
-        Rebuild();Sound(4);Pop("标签已读   "+Task.items[selected].id+"    "+Tray(Zone(selected)));
+        Rebuild();Sound(4);Pop("标签已读   "+Task.items[selected].id+(HideStockTrayHint?"":"    "+Tray(Zone(selected))));
     }
     void CancelBatch(){
         if(carrying<0)return;
@@ -180,7 +183,7 @@ public sealed partial class NursingLab {
             bool returning=service==Service.Return;
             bool shelf=returning!=undoPending;
             objective=shelf?"送回原位    "+ItemLabel:!returning&&!scanned?"按住推车左侧读签器    "+ItemLabel:
-                "放入推车 "+Tray(zone)+"    "+ItemLabel;
+                (HideStockTrayHint?"放入推车":"放入推车 "+Tray(zone))+"    "+ItemLabel;
             CarryBatch(row.id);
             if(!returning&&!scanned&&!undoPending)Add("读取标签",Reader,ScanBatch,true,.134f,1.86f,.32f);
             for(int j=0;j<Zones;j++){
@@ -355,7 +358,9 @@ public sealed partial class NursingLab {
     }
     void PickRowFromPanel(int k,bool check){
         if(check)service=Service.Return;
-        PickRow(k);
+        // Only an explicit row click returns to the guided action deck.
+        // Paging uses PickRow directly and keeps the full list open.
+        PickRow(k,Guided&&carrying<0);
     }
     void StockRow(int k,float y,bool check){
         bool here=k==selected&&!check;
@@ -365,7 +370,7 @@ public sealed partial class NursingLab {
         },here?SoftGreen:Slate,here?1:.46f,!here);
         ui.Label(Task.items[k].id,12,0,53,40,14,here?Green:Muted,false,TextAnchor.MiddleLeft,key);
         ui.Label(Task.items[k].name,68,0,171,40,16,here?Ink:White,here,TextAnchor.MiddleLeft,key);
-        var qty=exam||check?Tray(Zone(k))+"   "+packed[k]:packed[k]+" / "+Required(k);
+        var qty=HideStockTrayHint?packed[k].ToString():exam||check?Tray(Zone(k))+"   "+packed[k]:packed[k]+" / "+Required(k);
         ui.Label(qty,240,0,80,40,15,here?Pine:ok?Mint:Ice,ok||here,TextAnchor.MiddleRight,key);
         if(ok)ui.Icon(Glyph.Check,226,12,17,here?Green:Mint,key);
     }
@@ -390,7 +395,7 @@ public sealed partial class NursingLab {
         int[] rows=Enumerable.Range(0,packed.Length).Where(j=>!check||packed[j]>0).ToArray();
         string title=check?"点选物品退回":first>=30?"补充架   ·   不计分":RenalSupplies?"体位用品   ·   11 类":role=="C"?"体位用品   ·   模拟":"主货架";
         ui.Label(title,SX+21,183,194,29,14,Muted);
-        ui.Label(exam||check?"分区 / 车内":"车内 / 目标",SX+187,183,144,29,14,Muted,false,TextAnchor.MiddleRight);
+        ui.Label(HideStockTrayHint?"车内数量":exam||check?"分区 / 车内":"车内 / 目标",SX+187,183,144,29,14,Muted,false,TextAnchor.MiddleRight);
         for(int n=first;n<Math.Min(first+StockPageSize,rows.Length);n++)StockRow(rows[n],214+(n-first)*44,check);
         if(PageCount>1){
             ui.GlyphKey(Glyph.Back,"上一页",SX+65,434,()=>TurnPage(-1));
@@ -399,7 +404,7 @@ public sealed partial class NursingLab {
         }
         ui.Box(SX+16,480,SW-32,1,White,.14f);
         BatchTools(check);
-        if(carrying>=0||service!=Service.Pick)TrayKey();
+        if(!HideStockTrayHint&&(carrying>=0||service!=Service.Pick))TrayKey();
     }
     void BatchTools(bool check){
         if(carrying<0&&!check){
@@ -459,7 +464,7 @@ public sealed partial class NursingLab {
         ui.Panel(27,27,1226,78,Night,.88f);ui.Icon(Glyph.Cube,48,48,38,Mint);
         ui.Label("实物观察      "+Task.items[selected].id+"    "+StockName,99,35,875,59,24,White,true);
         ui.Panel(40,122,315,112,Night,.8f);
-        ui.Label("分区   "+Tray(Zone(selected))+"    货架 "+ledger.Count(selected,StockLedger.Place.Shelf)+StockUnit,55,132,285,33,19,Mint,true);
+        ui.Label((HideStockTrayHint?"":"分区   "+Tray(Zone(selected))+"    ")+"货架 "+ledger.Count(selected,StockLedger.Place.Shelf)+StockUnit,55,132,285,33,19,Mint,true);
         ui.Label(carrying<0?"车内 "+packed[selected]+StockUnit:ledger.Labels(selected,StockLedger.Place.Hand),55,166,282,59,17,Ice);
         DetailControls();
     }

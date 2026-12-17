@@ -64,7 +64,7 @@ public sealed partial class NursingLab {
         string a,b;
         if(g.Active){
             a="取消";
-            b=g.phase==GuidePhase.Walk?"步行中，WASD 可随时接管":g.phase==GuidePhase.Dwell&&g.hold>0?"读签器识别中":"正在操作";
+            b=g.phase==GuidePhase.Walk?"步行中，WASD 可随时接管":g.phase==GuidePhase.Dwell&&g.hold>0?(g.kind==GuideKind.Audit?"正在核对推车":"读签器识别中"):"正在操作";
         }else if(service==Service.Check){
             a=reviewing?"确认封车":"清点推车";
             b=reviewing?"封车后清单锁定，不可修改":"走到读签器清点车内物品";
@@ -79,7 +79,7 @@ public sealed partial class NursingLab {
             a=(back?"取回 ":"取 ")+amount+" "+StockUnit;
             b=back?"走到推车 "+tray+" 取回":"走到货架，伸手取物";
         }
-        g.face.text=g.Active?a:a+"    空格";
+        g.face.text=a;
         g.note.text=b;
         if(g.bar&&!(g.phase==GuidePhase.Dwell&&g.hold>0))g.bar.rectTransform.sizeDelta=new Vector2(0,4);
     }
@@ -162,23 +162,58 @@ public sealed partial class NursingLab {
             default:return true;
         }
     }
+    bool GuideTakeover=>player.move.sqrMagnitude>.01f||player.cancel||LabInput.GetMouseButton(1)
+        ||LabInput.GetKey(KeyCode.LeftArrow)||LabInput.GetKey(KeyCode.RightArrow)
+        ||LabInput.GetKey(KeyCode.UpArrow)||LabInput.GetKey(KeyCode.DownArrow);
+    bool GuideFacing(Spot target){
+        if(!CanOperate(target))return false;
+        Vector3 heading=(target.pos-player.position).normalized;
+        // The normal desktop look clamp limits pitch on the bottom shelf.
+        // Allow for that clamp but never actuate an off-screen item.
+        return Vector3.Dot(player.eye.transform.forward,heading)>.926f;
+    }
+    // While hands animate, the ordinary Update loop bypasses the HUD. Handle
+    // takeover here too, including the frame right before the hand touches.
+    // Once a Spot has fired, its ledger transaction is final. Stop the chain
+    // without reversing or repeating that transaction.
+    bool GuideInterrupted(){
+        var g=pilot;
+        if(g.phase!=GuidePhase.Act||active!=g.target)return false;
+        bool manual=player.back||GuideTakeover||player.go||player.secondary;
+        bool stopButton=Time.unscaledTime-g.began>.4f&&
+            (player.down||LabInput.GetKeyDown(KeyCode.Space)||LabInput.GetKeyDown(KeyCode.Return));
+        bool stale=page!=Page.Work||ledger!=g.book||Task!=g.task||!Guided||
+            (!pickedUp&&(rebuildSerial!=g.serial||selected!=g.row||amount!=g.qty||!GuideFacing(g.target)));
+        if(!manual&&!stopButton&&!stale)return false;
+        active=null;armReach=act=actionClock=0;
+        EndDwell();GuideStop();requireRelease=player.held;
+        if(page==Page.Work){
+            if(player.back)Pause();
+            else if(player.cancel&&carrying>=0)CancelBatch();
+            else {Follow();Animate();Pop("已停止引导，可继续手动操作");}
+        }
+        return true;
+    }
     void GuideTick(bool uiHit){
         var g=pilot;
         if(!g.Active&&!g.request)return;
         if(!Guided||!ShowRail||page!=Page.Work||ledger==null){GuideStop();return;}
+        if(GuideTakeover||player.down&&!uiHit){GuideStop("已交还手动操作");return;}
+        if(player.go||player.secondary){GuideStop(null,false,true);return;}
         if(g.request){g.request=false;GuideBegin();return;}
         if(g.phase==GuidePhase.Act){
             if(IsMoving)return;
-            // The action's own Rebuild is expected. Anything refused leaves the state untouched.
-            g.serial=rebuildSerial;
+            if(ledger!=g.book||Task!=g.task){GuideStop();return;}
             if(GuideDone()){
                 g.phase=GuidePhase.Idle;g.target=null;g.restUntil=Time.unscaledTime+.45f;GuideFace();return;
             }
-            if(GuideMark()==g.mark||++g.steps>3){GuideStop();return;}
+            // Only a successful read can chain into placing this same batch.
+            if(g.kind!=GuideKind.Place||!scanned||undoPending||carrying!=g.row||
+               selected!=g.row||amount!=g.qty||ledger.InHand!=g.qty||
+               g.serial+1!=rebuildSerial||GuideMark()==g.mark||++g.steps>1){GuideStop();return;}
+            g.serial=rebuildSerial;
             GuideAdvance();return;
         }
-        if(player.move.sqrMagnitude>.01f||player.cancel||player.down&&!uiHit){GuideStop("已交还手动操作");return;}
-        if(player.go||player.secondary){GuideStop(null,false,true);return;}
         // A pause, a new selection, another batch size or a different task voids the command.
         if(g.serial!=rebuildSerial||selected!=g.row||amount!=g.qty||ledger!=g.book||Task!=g.task||busy||!targets.Contains(g.target)){GuideStop();return;}
         switch(g.phase){
@@ -197,6 +232,7 @@ public sealed partial class NursingLab {
             g.dwell=0;g.hold=dwellSeconds.TryGetValue(g.target,out float seconds)?seconds:0;
             g.phase=GuidePhase.Dwell;GuideFace();return;
         case GuidePhase.Dwell:
+            if(!GuideFacing(g.target)){GuideStop("目标已离开视野，请重新对准或再按空格");return;}
             if(g.hold>0){
                 g.dwell+=Delta;
                 if(g.bar)g.bar.rectTransform.sizeDelta=new Vector2(MainWidth*Mathf.Clamp01(g.dwell/g.hold),4);
@@ -256,7 +292,9 @@ public sealed partial class NursingLab {
         }
         // The main button never moves between states.
         var main=ui.Tile(780,620,MainWidth,58,GuideMain,check&&reviewing?0xA9701C:0x05AE99,.98f);
-        g.face=ui.Label("",6,0,MainWidth-12,56,21,White,true,Mid,main);
+        g.face=ui.Label("",4,0,MainWidth-62,56,21,White,true,Mid,main);
+        var keycap=ui.Round(MainWidth-65,14,53,29,0x075E5C,.82f,main);
+        ui.Label("空格",0,0,53,28,15,White,true,Mid,keycap.transform);
         g.bar=ui.Box(0,54,0,4,White,.95f,main);
         g.note=ui.Label("",780,682,MainWidth,22,13,Muted,false,Mid);
         ui.Primary(GuideMain);

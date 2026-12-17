@@ -9,6 +9,7 @@ using UnityEngine.InputSystem.LowLevel;
 
 // Guided S01 preparation, driven through queued mouse and keyboard events.
 // Runs inside -labtest, or alone with -guidetest (add -screen-width / -screen-height for layout shots).
+// -guidetest -guideall also completes all three cases via the desktop Space action.
 public sealed partial class NursingLab {
 #if !UNITY_ANDROID
     IEnumerator CheckGuide(Mouse mouse,Keyboard kb){
@@ -51,7 +52,15 @@ public sealed partial class NursingLab {
         Home();exam=false;Begin("S","S01");yield return null;yield return new WaitForEndOfFrame();
         Must(Guided&&ShowRail&&selected==0&&amount==1&&pilot.face,"entry shows the deck on the first unmet item");
         yield return Shot("1-entry");
-        PickRow(8,true);
+        // Choose M009 through the real list. Paging must keep the list open,
+        // and only clicking the row may restore the guided action deck.
+        yield return Tap(1140,110);
+        Must(!ShowRail&&!compactStock&&carrying<0,"empty hand opens the full list");
+        yield return Tap(1167,456);
+        Must(!ShowRail&&!compactStock&&StockPage==1,"page two stays open");
+        yield return Tap(1082,366);
+        Must(selected==8&&ShowRail&&pilot.face&&pilot.face.gameObject.activeInHierarchy&&
+             !GuideBusy&&!FloorWalking&&carrying<0&&cartCount==0,"click M009 returns to the deck without fetching");
         Must(amount==2&&need[8]==2,"empty cart suggests the full requirement");
         ChangeBatch(1);Use();Use();Use();
         Must(packed[8]==1&&selected==8&&amount==1&&service==Service.Pick&&ShowRail,"M009 at 1/2 suggests one more");
@@ -94,7 +103,23 @@ public sealed partial class NursingLab {
         yield return Frames(50);
         Must(carrying==0&&!scanned&&cartCount==2&&ledger.InHand==1,"no stale delivery after takeover");
 
-        // 4. Pausing while the label is read never loads the cart.
+        // 4. Taking camera control during a scan cancels the dwell. The same
+        // serial must remain in hand even after a full scan interval.
+        var heldSerial=ledger.Labels(0,StockLedger.Place.Hand);
+        yield return Press(Key.Space);
+        yield return Until(()=>pilot.phase==GuidePhase.Dwell&&pilot.hold>0&&pilot.dwell>0,"reader before right mouse takeover");
+        Must(!scanned&&pilot.target!=null&&Dist(pilot.target.pos,Reader)<.065f,"reader is active");
+        InputSystem.QueueStateEvent(mouse,new MouseState{position=At(640,300),buttons=2,delta=new Vector2(150,-35)});
+        yield return Frames(3);
+        Must(!GuideBusy&&!FloorWalking&&!IsMoving&&!scanned,"right mouse stops the reader");
+        InputSystem.QueueStateEvent(mouse,new MouseState{position=At(640,300)});
+        yield return Until(Rested,"right mouse released");
+        yield return Frames(35);
+        Must(!scanned&&carrying==0&&ledger.InHand==1&&cartCount==2&&packed[0]==0&&
+             ledger.Count(0,shelfPlace)==Limit-1&&ledger.Labels(0,StockLedger.Place.Hand)==heldSerial,
+             "camera takeover keeps the same unscanned serial");
+
+        // A second request can reach the reader again. Pausing there cannot load the cart.
         yield return Press(Key.Space);
         yield return Until(()=>pilot.phase==GuidePhase.Dwell&&pilot.hold>0,"reader dwell");
         yield return Press(Key.Escape);
@@ -110,8 +135,23 @@ public sealed partial class NursingLab {
         Must(undoPending&&GuideBusy,"put back request");
         yield return Until(()=>carrying<0&&Rested(),"put back");
         Must(ledger.Count(0,shelfPlace)==Limit&&ledger.InHand==0&&cartCount==2&&packed[0]==0&&selected==0,"batch is back on its shelf");
+        // Interrupt the actual hand animation before the pickup event.
+        yield return Press(Key.Space);
+        yield return Until(()=>pilot.phase==GuidePhase.Act&&IsMoving&&!pickedUp,"reach before pickup");
+        Must(pilot.kind==GuideKind.Fetch&&carrying<0,"the hand has not touched the item");
+        yield return Press(Key.Escape);
+        Must(page==Page.Pause&&!IsMoving&&!GuideBusy&&carrying<0&&ledger.InHand==0&&
+             ledger.Count(0,shelfPlace)==Limit&&cartCount==2&&packed[0]==0,"pause aborts the reach without taking stock");
+        yield return Frames(20);
+        yield return Press(Key.Escape);
+        Must(page==Page.Work,"resume after interrupted reach");
+        yield return Until(Rested,"rest after interrupted reach");
+        yield return Frames(40);
+        Must(!GuideBusy&&carrying<0&&ledger.InHand==0&&ledger.Count(0,shelfPlace)==Limit&&
+             cartCount==2&&packed[0]==0,"resuming does not replay the interrupted pickup");
         yield return Press(Key.Space);
         yield return Until(()=>carrying==0&&Rested(),"fetch again");
+        Must(ledger.InHand==1&&ledger.Count(0,shelfPlace)==Limit-1&&cartCount==2,"one pickup after retry");
         yield return Press(Key.X);Must(undoPending&&!GuideBusy&&carrying==0,"X asks for a manual return");
         yield return Press(Key.X);Must(!undoPending&&carrying==0,"X again continues");
         yield return Press(Key.Space);
@@ -190,7 +230,82 @@ public sealed partial class NursingLab {
         yield return Frames(50);
         Must(carrying<0&&cartCount==0&&ledger.InHand==0&&Rested(),"no batch survives a case switch");
         Home();
-        Debug.Log("GUIDE PASS mouse fetch, space deliver, M009 1/2, double click, takeover, pause, put back, X, multi, cap, unconfirmed, surplus, early check, explicit seal, exam, roles, cases");
+        Debug.Log("GUIDE PASS mouse fetch, space deliver, M009 1/2, double click, takeover, pause, put back, X, multi, cap, unconfirmed, surplus, early check, explicit seal, exam, roles, cases, list click, camera takeover, interrupted reach");
+    }
+    // Leave all movement, aiming, hand animations, dwell timers and cooldowns
+    // to the player loop. Shift is the regular desktop fast-walk modifier.
+    IEnumerator CheckAllGuideCases(Keyboard kb,float runStart){
+        foreach(var mode in new[]{Operation.Prostate,Operation.RightAbdominal,Operation.RightLumbar}){
+            float caseStart=Time.realtimeSinceStartup;
+            int presses=0,rows=0,units=0;
+            void Check(bool condition,string detail){
+                if(!condition)throw new InvalidOperationException("GUIDE ALL FAIL "+mode+" "+detail+
+                    " row="+selected+" cart="+cartCount+" held="+carrying+" phase="+pilot.phase+
+                    " page="+page+" at="+player.position+" note="+message);
+            }
+            bool Idle()=>!GuideBusy&&!IsMoving&&!FloorWalking&&!travel&&Time.unscaledTime>=pilot.restUntil;
+            IEnumerator WaitFor(Func<bool> test,string detail){
+                float until=Mathf.Min(runStart+585,Time.realtimeSinceStartup+22);
+                while(!test()&&Time.realtimeSinceStartup<until)yield return null;
+                Check(test(),detail+" timed out");
+            }
+            IEnumerator Space(){
+                Check(page==Page.Work&&Guided&&ShowRail&&Idle(),"deck not ready");
+                InputSystem.QueueStateEvent(kb,new KeyboardState(Key.LeftShift,Key.Space));
+                presses++;
+                yield return null;yield return new WaitForEndOfFrame();
+                InputSystem.QueueStateEvent(kb,new KeyboardState(Key.LeftShift));
+                yield return null;yield return new WaitForEndOfFrame();
+                Check(GuideBusy,"Space did not start an operation");
+            }
+
+            Home();exam=false;Begin("S","S01",mode);
+            yield return null;
+            yield return WaitFor(Idle,"start");
+            var book=ledger;
+            var items=Task.items;
+            Check(operation==mode&&book!=null&&!book.Locked&&cartCount==0&&book.InHand==0,"new case");
+            for(int row=0;row<items.Length;row++){
+                int qty=items[row].qty;
+                if(qty<=0)continue;
+                string id=items[row].id;
+                Check(selected==row&&service==Service.Pick&&amount==qty&&packed[row]==0&&
+                      book.Count(row,StockLedger.Place.Shelf)==Limit,"next requirement "+id);
+                yield return Space();
+                yield return WaitFor(()=>carrying==row&&Idle(),"fetch "+id);
+                Check(!scanned&&book.InHand==qty&&cartCount==units&&
+                      book.Count(row,StockLedger.Place.Shelf)==Limit-qty&&
+                      Dist(player.position,Bin(row))<=2.02f,"shelf "+id);
+                yield return Space();
+                yield return WaitFor(()=>scanned||carrying<0||cartCount!=units,"scanner "+id);
+                Check(scanned&&carrying==row&&book.InHand==qty&&cartCount==units&&
+                      book.Count(row,StockLedger.Place.Cart)==0&&Dist(player.position,Reader)<=1.86f,
+                      "label must be read before loading "+id);
+                yield return WaitFor(()=>carrying<0&&Idle(),"place "+id);
+                units+=qty;rows++;
+                Check(!book.Locked&&book.InHand==0&&cartCount==units&&packed[row]==qty&&
+                      book.Count(row,StockLedger.Place.Cart)==qty&&
+                      Dist(player.position,TrayContact(Zone(row)))<=1.95f,"tray "+id);
+            }
+            Check(rows>0&&service==Service.Check&&!reviewing&&Difference()<0,"ready for audit");
+            yield return Space();
+            yield return WaitFor(()=>reviewing&&Idle(),"count");
+            Check(!book.Locked&&page==Page.Work&&cartCount==units,"explicit confirmation required");
+            yield return Space();
+            yield return WaitFor(()=>page==Page.Summary,"seal");
+            Check(book.Locked&&!GuideBusy&&book.InHand==0&&points["S01"]==20&&misses==0&&
+                  presses==2*rows+2,"seal and final score");
+            for(int row=0;row<items.Length;row++){
+                int wanted=Mathf.Max(0,items[row].qty);
+                Check(book.Count(row,StockLedger.Place.Cart)==wanted&&
+                      book.Count(row,StockLedger.Place.Shelf)==Limit-wanted,"sealed quantity "+items[row].id);
+            }
+            Debug.Log("GUIDE ALL PASS "+mode+" rows="+rows+" units="+units+" Space="+presses+
+                      " score="+points["S01"]+" seconds="+(Time.realtimeSinceStartup-caseStart).ToString("0.0"));
+        }
+        InputSystem.QueueStateEvent(kb,new KeyboardState());
+        yield return null;
+        Home();
     }
     IEnumerator GuideCheckRun(){
         Application.logMessageReceived+=(m,stack,type)=>{if(type==LogType.Exception)Application.Quit(6);};
@@ -201,10 +316,15 @@ public sealed partial class NursingLab {
         var kb=InputSystem.AddDevice<Keyboard>();
         var mouse=InputSystem.AddDevice<Mouse>();
         LabInput.replayMouse=mouse;LabInput.replayKeys=kb;
-        yield return CheckGuide(mouse,kb);
-        LabInput.replayMouse=null;LabInput.replayKeys=null;
-        InputSystem.RemoveDevice(kb);InputSystem.RemoveDevice(mouse);
-        InputSystem.settings.backgroundBehavior=mode;
+        try{
+            float runStart=Time.realtimeSinceStartup;
+            yield return CheckGuide(mouse,kb);
+            if(Viewer.Arg("-guideall"))yield return CheckAllGuideCases(kb,runStart);
+        }finally{
+            LabInput.replayMouse=null;LabInput.replayKeys=null;
+            InputSystem.RemoveDevice(kb);InputSystem.RemoveDevice(mouse);
+            InputSystem.settings.backgroundBehavior=mode;
+        }
         Application.Quit(0);
     }
 #else

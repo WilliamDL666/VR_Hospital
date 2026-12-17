@@ -77,7 +77,7 @@ public sealed partial class NursingLab {
             }
         }
         ui.Label(Renal?"今天的术式是肾部分切除术。":"今天的术式是前列腺癌根治术。",20,6,318,32,19,Ice,true,TextAnchor.MiddleLeft,b);
-        ui.Label("点下方按钮取物，再点一次送到推车。",20,37,318,31,17,White,false,TextAnchor.MiddleLeft,b);
+        ui.Label(Guided?"点下方按钮取物，再点一次送到推车。":"按清单取物，读签后放入推车。",20,37,318,31,17,White,false,TextAnchor.MiddleLeft,b);
         readerNote=ui.Round(876,274,123,37,0x21535C,.91f).rectTransform;
         ui.Label("备物推车",0,0,123,37,17,White,true,Mid,readerNote);
         ui.Round(-53,18,53,2,Mint,.98f,readerNote);
@@ -130,7 +130,8 @@ public sealed partial class NursingLab {
             ui.Label("核对推车   "+cartCount+" 件",4,0,142,39,16,White,true,Mid,check);
             ui.Icon(Glyph.More,142,10,19,White,check);
         }else{
-            ui.Label(undoPending?"归回原位":scanned?"放入 "+Tray(Zone(selected)):"请先读签",916,614,145,37,17,Mint,true,Mid);
+            string place=HideStockTrayHint?"放入推车":"放入 "+Tray(Zone(selected));
+            ui.Label(undoPending?"归回原位":scanned?place:"请先读签",916,614,145,37,17,Mint,true,Mid);
             ui.Label("手中 "+amount+StockUnit,916,654,145,37,16,White,false,Mid);
             var inspect=ui.Tile(1075,614,171,36,InspectStock,0x486472,1,true);
             ui.Label("查看标签",0,0,171,35,16,White,true,Mid,inspect);

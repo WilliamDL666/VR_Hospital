@@ -92,6 +92,7 @@ public sealed partial class NursingLab {
           (exam||prep<8?"":"     "+points.Values.Sum().ToString("0.#")+" 分");
         ui.Box(11,38,880,2,Slate,1,taskRibbon.transform);
         ui.Box(11,38,880f*done/total,2,Mint,1,taskRibbon.transform);
+        if(Guided&&ShowRail)heading.text=ShortCase+"   ·   术前备物";
         guide.text=objective;
         if(Code=="S04"||Task?.kind=="position")guide.rectTransform.sizeDelta=new Vector2(564,80);
         subnote.text=player.vr?"左摇杆移动    右摇杆转向    扳机操作    "+(exam?"":"A 到站    X 转向    ")+"B 暂停    Y 归还":
@@ -304,7 +305,7 @@ public sealed partial class NursingLab {
             if(!dry)PlayerPrefs.SetInt("desk.contact",contact.enabled?1:0);
             if(page==Page.Work)Pop(contact.enabled?"精细光影":"流畅模式");
         }
-        if(IsMoving){AdvanceAction(Delta);return;}
+        if(IsMoving){if(!GuideInterrupted())AdvanceAction(Delta);return;}
         if(busy&&page==Page.Work){Animate();return;}
         if(page==Page.Work&&LabInput.GetKeyDown(KeyCode.F1)){legend=!legend;Hints();}
         // Use the mouse rather than recentering the laser at the instant E is pressed.
@@ -381,10 +382,17 @@ public sealed partial class NursingLab {
             hover.text=(hit!=null&&!uiHit?"瞄准   ":"目标   ")+sel.name+"     "+d.ToString("0.0")+" 米"+suffix;
         }else hover.text="请按当前任务操作";
         if(HasWalkNote)hover.text=WalkCaption;
+        // Display manual dwell instructions only when the player actually
+        // aims at an object. Do not compete with the guided primary action.
+        if(Guided&&ShowRail&&!instructorNote){
+            bool visible=HasWalkNote||legend||(hit!=null&&!uiHit&&!GuideBusy);
+            if(actionStrip.gameObject.activeSelf!=visible)actionStrip.gameObject.SetActive(visible);
+            if(visible&&!HasWalkNote&&hit!=null)hover.text="手动操作    "+hover.text;
+        }
         if(uiHit&&!FloorWalking&&IsStock&&!compactStock&&StockRows.Contains(ui.pointer))hover.text=carrying<0?"滚轮翻页    /    B 收起清单":"请先放妥手中的物品";
         feedback.text=Time.unscaledTime<alertEnd?message:"";
         if(alertPanel&&alertPanel.gameObject.activeSelf!=(!String.IsNullOrEmpty(feedback.text)))alertPanel.gameObject.SetActive(!String.IsNullOrEmpty(feedback.text));
-        if(busy||uiHit||travel||requireRelease||(player.vr&&!player.tracked[player.hand])){EndDwell();return;}
+        if(GuideBusy||busy||uiHit||travel||requireRelease||(player.vr&&!player.tracked[player.hand])){EndDwell();return;}
         if(player.vr&&carried&&(!player.tracked[holder]||holder!=player.hand)){
             EndDwell();
             if(player.down)Pop(holder==0?"请用持物的左手操作":"请用持物的右手操作",true);
