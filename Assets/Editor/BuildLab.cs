@@ -20,7 +20,7 @@ public static class BuildLab {
     static void ConfigurePlayer(bool streaming){
         PlayerSettings.companyName="SurgicalSkillsLab";
         PlayerSettings.productName="机器人手术护理实训";
-        PlayerSettings.bundleVersion="0.11.0";
+        PlayerSettings.bundleVersion="0.12.0";
         PlayerSettings.defaultScreenWidth=1440;
         PlayerSettings.defaultScreenHeight=810;
         PlayerSettings.fullScreenMode=FullScreenMode.Windowed;

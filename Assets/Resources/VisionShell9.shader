@@ -41,16 +41,16 @@ Shader "Nursing/Equipment face"
    float edgeShadow(float2 p,float2 mm,float r,float softness){
        return 1-smoothstep(-1,softness,boxEdge(p,mm,r));
    }
-   float glint(float3 v,float3 n,float3 l){
-       float d=saturate(dot(normalize(l+v),n));
-       float d2=d*d;
-       return pow(d2,10)*.063 + pow(d2,78)*.16;
+   float glint(float3 v,float3 n,float3 l,float gloss){
+       float3 h=l+v;
+       float d=saturate(dot(h,n)*rsqrt(max(dot(h,h),1e-6)));
+       return pow(d,14+142*gloss*gloss)*(.052+.14*gloss);
    }
-   float3 ceiling(float3 r){
-       float strip=1-smoothstep(.022,.17,abs(r.y-.52+.075*r.x));
-       float rail=1-smoothstep(.010,.12,abs(r.y+.55-.07*r.x));
-       float edge=1-smoothstep(.06,.25,abs(r.x+.67));
-       return (.33*strip+.18*rail+.18*edge)*float3(.97,.995,1);
+   float3 ceiling(float3 r,float blur){
+       float strip=1-smoothstep(.024,.175+blur,abs(r.y-.52+.075*r.x));
+       float rail=1-smoothstep(.018,.14+blur,abs(r.y+.55-.07*r.x));
+       float edge=1-smoothstep(.06,.25+blur,abs(r.x+.67));
+       return (.269*strip+.146*rail+.131*edge)*float3(.959,.985,1);
    }
    fixed4 frag(F i):SV_Target {
        UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(i);
@@ -70,22 +70,37 @@ Shader "Nursing/Equipment face"
            return float4(saturate(shade),1);
        }
        float3 c=i.color.rgb;
+       // Vertex alpha marks unlit printed legends and indicators in vision9.
        if(i.color.a>.85)return float4(c,1);
        float peak=max(max(c.r,c.g),c.b);
-       float chrome=smoothstep(.29,.61,peak)*(1-smoothstep(.77,.90,peak))*(1-smoothstep(.10,.2,peak-min(min(c.r,c.g),c.b)));
-       float matte=1-chrome;
-       float fres=pow(saturate(1-dot(n,v)),3.9);
+       float chroma=peak-min(min(c.r,c.g),c.b);
+       float neutral=1-smoothstep(.115,.215,chroma);
+       // The equipment library carries the finish palette in RGB. Neutral
+       // intermediate tones are anodised rims, pale shells are moulded resin.
+       float rimMetal=neutral*smoothstep(.39,.56,peak)*(1-smoothstep(.784,.866,peak));
+       float brass=smoothstep(.15,.32,c.r-c.b)*smoothstep(.38,.58,c.g);
+       float metal=max(rimMetal,brass);
+       float dark=1-smoothstep(.14,.37,peak);
+       float boot=_Type==2?(1-brass)*max(1-neutral,1-smoothstep(.23,.49,peak)):0;
+       float3 dn=fwidth(n);
+       float variance=saturate(dot(dn,dn)*1.9);
+       float gloss=saturate(.55+.21*metal-.20*dark-.27*boot-.32*variance);
+       float3 env=ceiling(r,(1-gloss)*.16+.15*variance)*(1-.45*variance);
+       float fres=pow(saturate(1-dot(n,v)),4);
        float3 key=normalize(float3(-.52,.68,-.81));
        float3 fill=normalize(float3(.78,.53,-.39));
-       float3 lit=c*(float3(.63,.646,.68)+n.y*.16+float3(.306,.30,.296)*saturate(dot(n,key))+.11*saturate(dot(n,fill)));
-       lit=lerp(lit,lit*(.69+.22*(r.y+.35))+ceiling(r)*.73+.112,chrome);
-       lit+=glint(v,n,key)+glint(v,n,fill)*.81+fres*float3(.086,.105,.135);
+       float3 diffuse=float3(.635,.649,.668)+n.y*.134+float3(.315,.309,.299)*saturate(dot(n,key))+.118*saturate(dot(n,fill));
+       float3 lit=c*diffuse;
+       float3 satin=c*(.482+.32*diffuse+.19*r.y)+(.087+.59*env)*lerp(float3(1,1,1),c,brass);
+       lit=lerp(lit,satin,metal);
+       float spec=glint(v,n,key,gloss)+glint(v,n,fill,gloss)*.62;
+       lit+=(spec*(1-.56*variance)+fres*float3(.084,.099,.115))*(1-.48*dark)*(1-.54*boot);
+       lit+=env*(.094+.047*dark)*(1-metal)*(1-.39*boot);
+       lit+=float3(.009,.011,.014)*dark;
        float shadow=1;
        if(_Type<1.5){
-           float black=1-smoothstep(.14,.37,peak);
            float slope=1-smoothstep(.03,.37,abs(r.x+r.y*.23+.25));
-           lit+=black*(.015+.037*slope+.034*saturate(p.y/240+.45));
-           lit+=black*ceiling(r)*.095;
+           lit+=dark*(.01+.024*slope+.025*saturate(p.y/240+.45));
            // Shadows projected by the raised port rims and display gasket.
            float2 q=p.xy+float2(-1.7,4.1);
            if(_Type<.5){
@@ -102,11 +117,12 @@ Shader "Nursing/Equipment face"
                shadow*=1-.41*edgeShadow(q-float2(175,-65),float2(53,49),8,9);
                shadow*=1-.44*edgeShadow(q-float2(-19,1),float2(142.5,87.5),4,7);
            }
-           shadow*=1-.41*smoothstep(3,158,p.z);
-           shadow*=1-.14*smoothstep(.72,1,abs(p.y)/(_Type<.5?156:121));
-           lit+=float3(.045,.044,.04)*saturate(abs(n.y))*.67;
+           shadow*=1-.32*smoothstep(3,158,p.z);
+           shadow*=1-.115*smoothstep(.72,1,abs(p.y)/(_Type<.5?156:121));
+           lit+=float3(.028,.029,.031)*saturate(abs(n.y));
        }
-       if(_Type==2)lit+=ceiling(r)*.205;
+       // Retain the lead identification colour through the matte boot.
+       if(_Type==2)lit+=boot*c*(.045+.082*saturate(n.y))+.063*env*(1-boot);
        lit*=shadow;
        if(_Type<.5 && p.z<20){
            // All recesses are open meshes. Attenuation follows the actual wall depth.
@@ -115,21 +131,22 @@ Shader "Nursing/Equipment face"
                        min(boxEdge(p.xy-float2(214,56),float2(59,25.5),16),
                        boxEdge(p.xy-float2(218,-47),float2(63.5,23),13)));
            d=min(d,boxEdge(p.xy-float2(253,-111),float2(18.5,15.5),5.9));
-           float depth=smoothstep(-14,14,p.z);
+           float depth=smoothstep(-14,16,p.z);
            float lining=smoothstep(-8.1,-3.1,p.z);
            float occ=1-smoothstep(-4,-1,d);
-           float shade=1-.68*depth-.17*lining;
-           float3 rim=lit*(.79+.15*saturate(-n.y))+.04;
-           float3 shadowTint=float3(.085,.092,.105);
-           rim*=1-.235*saturate(n.y);
-           float3 pocket=lerp(rim,lit*shade*float3(.78,.79,.86),saturate(lining+.17*depth));
-           lit=lerp(lit,pocket+shadowTint*lining*(1-.56*depth),occ);
+           float shade=1-.58*depth-.15*lining;
+           float3 rim=lit*(.83+.125*saturate(-n.y))+.035;
+           rim*=1-.19*saturate(n.y);
+           // The lower wall picks up diffuse bounce from the shelf. Preserve
+           // separation of the dark liner, socket floor and actual bevel.
+           float3 bounce=float3(.076,.083,.10)*(.81+.28*saturate(n.y))*(1-.66*depth);
+           float3 pocket=lerp(rim,lit*shade*float3(.81,.86,.94)+bounce,saturate(lining+.17*depth));
+           lit=lerp(lit,pocket,occ);
            if(p.x>231 && p.x<275 && p.y< -94 && p.y> -128 && p.z< -2.8 && p.z> -15)
               lit=lerp(lit,lit*.45+float3(.133,.135,.142),.8);
            if(p.z< -7&&p.z> -11&&peak<.17&&d>1)lit*=.86;
-           float2 grain=floor(p.xy*13);
-           lit+=.012*(frac(52.982*frac(dot(grain,float2(.06711056,.00583715))))-.5);
        }
+       lit=min(lit,.789)+.211*(1-exp(-max(0,lit-.789)/.211));
        lit=lerp(lit,float3(.74,.82,.86),.06*smoothstep(3,9,distance(i.world,_WorldSpaceCameraPos.xyz)));
        return float4(saturate(lit),1);
    }

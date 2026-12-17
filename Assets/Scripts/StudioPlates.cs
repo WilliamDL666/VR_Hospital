@@ -4,9 +4,12 @@ using UnityEngine;
 using static PanelUI;
 
 public sealed partial class NursingLab {
+    RoomEnvironment12 lightProbe;
     void RoomLight9(string key) {
         if(!player.vr){player.eye.fieldOfView=key=="stock"?54:61;ui.Frame();}
         Shader.SetGlobalFloat("_StudioOR",key=="wards"?1:key=="stock"?2:0);
+        if(!lightProbe)lightProbe=player.eye.gameObject.AddComponent<RoomEnvironment12>();
+        lightProbe.Select(key);
     }
     // Capture the same render path as the desktop player. No reference art is loaded here.
     IEnumerator Plates9(){

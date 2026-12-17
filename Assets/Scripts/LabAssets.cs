@@ -76,6 +76,7 @@ public class LabAssets {
         var rooms=new Material(porcelain);rooms.SetFloat("_Finish",4);
         var body=new Material(porcelain);body.SetFloat("_Finish",5);
         var sheet=new Material(porcelain);sheet.SetFloat("_Finish",6);
+        var wrapFilm=Resources.Load<Shader>("SealFilm12");
         var scopeMaterial=new Material(Resources.Load<Shader>("Scopes9"));
         foreach(string library in new[]{"ward","installation","daVinci","orDetails","people9","scopes9","vision9","stock9"}){
         var source=Resources.Load<TextAsset>(library);
@@ -100,6 +101,7 @@ public class LabAssets {
                     }
                     int[] indices=new int[br.ReadInt32()];Buffer.BlockCopy(br.ReadBytes(indices.Length*4),0,indices,0,indices.Length*4);
                     var mesh=new Mesh{name=name,indexFormat=IndexFormat.UInt32};
+                    if(name=="st9Room"&&k==0)RoomEnvironment12.SeatShelfProps(p,indices);
                     mesh.vertices=p;mesh.normals=n;mesh.uv=uv;mesh.colors32=c;mesh.triangles=indices;
                     if(k==0&&(name=="wards"||name=="st9Room"))OperatingRoom.RegisterStorage(name,mesh);
                     if(Application.isPlaying)mesh.UploadMeshData(name!="posture"&&name!="rn9Reach"&&!Viewer.Arg("-export9"));
@@ -107,7 +109,9 @@ public class LabAssets {
                     go.AddComponent<MeshFilter>().sharedMesh=mesh;
                     Material m=(name.StartsWith("bed")||name=="folded"||name=="long"||name=="short"||name.EndsWith("Body")||name=="drape")?cloth:surface;
                     if(tx>=0){
-                        m=new Material(alpha!=0?Resources.Load<Shader>("Soft"):porcelain);m.mainTexture=tex[tx];
+                        bool wrap=alpha!=0&&library=="stock9"&&tx==2&&wrapFilm&&wrapFilm.isSupported;
+                        m=new Material(wrap?wrapFilm:alpha!=0?Resources.Load<Shader>("Soft"):porcelain);
+                        m.mainTexture=tex[tx];
                     }
                     if(name=="rn9Face")m=face;
                     else if(name.StartsWith("rn9"))m=body;

@@ -1,4 +1,4 @@
-﻿护理实训 0.11.0  工程入口与场景编辑
+﻿护理实训 0.12.0  工程入口与场景编辑
 
 一  打开与编译
 工程版本为 Unity 2022.3.54f1，目标平台为 Windows x86_64。压缩包不分发 PICO SDK 源包。第一次打开压缩包中的工程之前，关闭编辑器，在工程根目录执行 .\Restore-PicoSDK.ps1。该脚本使用官方仓库固定版本并检查归档散列，支持用 -Archive 指向相同归档，详见脚本和 Notices 目录。导入还需 Unity 的包依赖。直接运行 Windows 包不需要这个步骤。
@@ -60,3 +60,10 @@ blender -b "Models/手术间_审阅.blend" --python-exit-code 1 -P Tools/cover11
 Lab.shader 复用原有地板纹理，调整浅蓝色颗粒和柔光反射。Contact.shader 调整地面接触阴影。OperatingRoom.cs 和 LabAssets.cs 在加载时选取已有的柜体、折叠包和器械盒替换原手术室背景柜。更新 stock9.bytes 或 ward.bytes 后应重新查看陈设位置和取景。
 在可写目录运行 NursingVR.exe -desktop -scene11 -screen-width 1920 -screen-height 1080 -screen-fullscreen 0，可在 LabChecks 下查看第十一版各机位截图。固定机位用于比较画面，并未覆盖玩家所有视角。
 仓库仅保留运行和编译所需的 Unity 工程、工具、说明和授权记录。Models 中的可编辑模型和 Assets/HospitalFloor 的楼层编辑副本在完整工程压缩包内。
+
+十  第十二版材质与光影
+本次只调整视觉表现和固定柜内陈设的摆放高度，保留源模型、病例数据和交互逻辑。S01 的引导交互优化由独立分支开发，不在本构建中。
+RoomEnvironment12 第一次进入备物间和手术间时，分别拍摄一张每面 128 像素的静态立方体环境贴图，供 WardLight12.cginc 在金属材质中采样。反射以固定房间及家具为主，后加载的人物、移动设备不会实时进入这张贴图。地板另用低分辨率反射，移动时提高刷新率。
+StockMetal9.shader 区分拉丝钢、织物、纸和烤漆。ShelfLight12.bytes 保存推车、右后柜与正面物架的局部遮光。RoomEnvironment12.SeatShelfProps 只对已核对过的两侧固定柜内整叠陈设执行竖向平移，载入时检查顶点数和连通性。修改布局后同步检查 Tools/StockLight12.py 和材质采样范围。使用 Python 和 NumPy 在工程根目录执行 python Tools/StockLight12.py 可重建遮光数据，普通编译不需要这一步。
+SealFilm12.shader 用于 stock9 的透明包装，Scopes9.shader 和 VisionShell9.shader 负责器械和面板外壳。Lab.shader 调整地面、墙体和手术单光照。ContactLight 和 Contact.shader 用于固定物体的接地阴影与桌面屏幕空间遮光。F2 可关闭屏幕空间遮光和地板动态反射，保留固定阴影。XR 不使用桌面单眼地面反射。
+固定机位实机截图仍使用 -desktop -scene11。检查 12-tray、12-cart-grain、12-wraps、12-unit、12-or 等文件。使用 -desktop -profilelab -rendercheck 测量桌面抽样帧耗时，另加 -fast 测试关闭精细光影的表现。此项无法代表头显串流帧率。
