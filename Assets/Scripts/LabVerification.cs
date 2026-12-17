@@ -115,6 +115,7 @@ public sealed partial class NursingLab {
             if(cartCount!=4||ledger.InHand!=0)throw new Exception("E failed to place batch");
             UnityEngine.InputSystem.InputSystem.QueueStateEvent(keyboard,new UnityEngine.InputSystem.LowLevel.KeyboardState());
             yield return null;yield return new WaitForEndOfFrame();
+            yield return CheckGuide(mouse,keyboard);
             Begin("S","S04");Approach();yield return null;yield return Capture("work-aid");
             for(int stage=0;stage<3;stage++){
                 if(!closeRoot||!Best.goal)throw new Exception("Detail panel unavailable");
