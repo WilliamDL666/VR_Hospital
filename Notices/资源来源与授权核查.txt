@@ -1,0 +1,47 @@
+﻿机器人手术护理实训　｜　资源来源与授权核查
+一期评审稿　0.4.0　　适用于开发交接和院方内部评审
+
+一、当前结论
+
+本表比对了本版与第三版的资源文件，记录已有许可资料及未决事项。三维场景已替换旧版的三张外部贴图。封面生成记录、中文提示音的发布权限、课程资料权属以及 Unity 与 PICO 的适用许可仍需补证。项目组应在对外发布或承诺完整商用授权前逐项处理。核查范围限本次工程内所见文件，不构成授权保证。
+
+下列文件名均以 Unity 工程根目录为基准。复编译前需安装匹配的编辑器和目标平台模块，并恢复项目依赖。使用已发布程序的学员无需安装这些开发工具。
+
+二、可核对的工程资源
+
+1．场景、器械与手部模型
+Assets/Resources/ward.bytes 包含房间、标牌、角色、设备和器械等 95 个模型组。Tools 中的 model.mjs、prep.mjs、supplies.mjs、theatre.mjs、fixtures.mjs 生成场景。catalogue.mjs 载有项目先前制作的 Blender 教学网格。hands.bytes 与第三版工程一致，Tools/glove.py 提供手部重建源文件。建模来源见 Notices/三维场景资源说明.txt。模型与设备名称均用于教学示意，未见厂商图纸核准或对外宣传授权。
+
+2．表面和屏幕
+本版由 Tools/surfaces.mjs 生成地胶、金属及设备界面，由 Tools/screens.mjs 绘制三种模拟显示屏。旧版 3D66 来源的 floor.jpg、steel.jpg、device.jpg 均已退出重建流程。逐张比对后，新 ward.bytes 内的 9 张位图与上述原图无相同文件哈希。历史素材包、原始场景和旧工程中的图片不属于本版可转交清单。
+
+3．中文字体
+源字体取自 Google Fonts 仓库的 ofl/notosanssc。将 Noto Sans SC 可变字重固定为 460，改名 Lab CJK，工程文件为 Assets/Resources/LabCJK.ttf。标牌和设备画面用该字体烘焙。UI 优先加载工程字体，缺失时可调用设备现有字体。本版未附带操作系统字体文件。
+许可原文为 Notices/LabCJK-OFL.txt（SIL Open Font License 1.1）。分发字体时保留版权和许可说明。上游可查 https://github.com/google/fonts/tree/main/ofl/notosanssc
+
+4．模型重建工具
+Tools/three.mjs、core.mjs 和 RoundedBoxGeometry.mjs 使用 Three.js r180，随附 Notices/three.LICENSE.txt。重建场景时使用 Node.js 24 和 @napi-rs/canvas 1.2.1，绘图库的许可见 Notices/canvas.LICENSE.txt。重建手部另用 Blender 5.3。操作见 Tools/说明.txt。上述开发程序及 npm 依赖由开发者另行安装。随附的开源许可仅覆盖各自组件。
+
+三、仍需补证或复核
+
+1．课程与医院资料
+Assets/Resources/course.json 沿用第三版数据，来源记录为项目提供的 V2.1 策划评审稿及演示配置。请委托方确认题目、设备名称、技术资料、品牌及图示允许用于哪些场合，并由专业人员确认数量、型号、交互顺序与评分。请用虚构或匿名化案例，不把真实患者、人脸或院内影像加入公开版本。
+
+2．封面与提示音
+cover.png 与第三版及早期网页版封面逐字节一致。原项目记录为图像生成工具制作。未见具体生成账号的适用条款、生成记录或对外使用凭证。请保留生成来源及许可依据，或替换为有权使用的图稿。
+cue0.wav 至 cue7.wav 共 8 个音频文件与第三版工程逐字节一致。现有记录不足以确定每条录音的配音人或语音引擎及其授权范围。请补齐录音许可或相应合成服务的商用、再分发依据，无法确认时更换并重新试听。交互提示音及动作音效由 NursingLab.cs 和 LabMovement.cs 在程序中生成。
+
+3．Unity 与平台工具
+工程记录 Unity 2022.3.54f1。主要依赖有 Input System 1.11.2、XR Plug-in Management 4.5.0、OpenXR Plugin 1.14.3、UGUI 1.0.0，以及 XR Core Utilities 2.3.0 和 XR Legacy Input Helpers 2.1.11。完整版本见 Packages/manifest.json、Packages/packages-lock.json。各包许可证在恢复后的包目录内另查。
+开发和部署方需按本次行业培训用途、客户情况、账号及运行方式核实可用的编辑器、构建工具和运行时许可，另存授权记录。工程版本号无法证明授权。Unity 相关条款可查 https://unity.com/legal/industry-terms-of-service
+
+4．PICO OpenXR Plugin 1.4.1
+源码包不附 PICO SDK 原包。关闭 Unity，在工程根目录按 Restore-PicoSDK.ps1 的说明恢复依赖。脚本从 PICO 官方仓库的固定提交获取归档，验证 SHA-256、包名及版本，并在本机生成 Packages/pico-openxr-1.4.1.tgz。通过 -Archive 可使用散列一致的归档。缺少该包会影响 Unity 解析工程依赖。
+上游 LICENSE.md 载有权利保留及传播、复制限制。请分别核查下载和使用开发包、将运行库随 APK 部署、向其他单位分发成品的适用条件。恢复脚本只解决依赖获取，不提供商业授权。上游许可可查 https://github.com/Pico-Developer/PICO-Unity-OpenXR-SDK/blob/3aa3e62bff41df618529eeb60ff02c29a515dafe/LICENSE.md
+
+四、交接前复核
+
+□ 交付方完成封面和八条提示音的凭证核对，或完成替换与回归测试。
+□ 委托方确认课程及品牌资料用途，附上专业审核结论和适用版本。
+□ 开发与部署方归档 Unity、PICO 及第三方许可依据，确认最终交付包保留适用的版权声明。
+□ 用一份新解压的工程恢复依赖并复编译，记录 Windows 和 PICO 的实机测试结果。

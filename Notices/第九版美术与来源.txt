@@ -1,0 +1,17 @@
+机器人手术护理实训   第九版美术与来源
+
+本次交接以本文件和工程说明为准。Notices 内标明 0.4.0 的资料保留作为历史记录。
+
+一　原件
+用户提供的机器人 FBX 和既有机器人、手术间精选设备的 Blender 文件及对应游戏数据与第八版逐文件核对，一致。机器人本体、四支手臂、医生控制台、影像台车外架及手术间精选设备沿用各自源文件，任务中有既有的位置、比例和关节变换。手术间的其余陈设未另行全部导入。交付范围不包含原始整间 FBX、参考视频及实拍源文件压缩包。
+
+二　新增与调整
+本版在独立 Unity 工程中加入备物、带教人物、器械、设备四套资源。货架和推车上的包装、姓名牌、状态灯、面板数值都是模拟展示。没有完整实拍角度的背面、细部结构、贴纸和触控内容为美术近似。不能据此确定真实机器尺寸、耗材用量、接线标准或医疗操作。
+角色为虚拟人物。脸部表面使用基于既有概念风格生成的正面纹理 Instructor9.png，经 UV 映射绑定到三维面部。短袖、长袖、口罩、手臂及头部由网格构建。原始生成指令附在末尾。既有课程、标识、封面、语音、提供的模型和实拍参考仍应在对外发行前完成权属核对，原授权资料保留在 Notices。
+
+三　对照方式
+实机截图由同一 Windows 运行程序输出。01 采用默认 S01 交互画面，02 与 04 关闭任务界面并调整机位，03 为可进入的器械台近景。Blender 模型图另行布光。手术间审阅场景从游戏中导出静态网格再用 Cycles 渲染，不含 Unity 动态标字、操作界面、实时动画与触发器。
+本版保留此前的准备区、体位道具、患者和部分组装工位等基础模型，并非清单中每个独立资产都重建。楼层漫游使用新人物、货架与推车，原有可编辑整层场景和底稿供布置参考，具体训练以 Training.unity 播放为准。
+
+人物面部纹理生成指令
+Use case: photorealistic-natural. Produce a single high-resolution square straight-on photographic facial albedo reference for projection onto the 3D nurse character's face mesh in a realistic hospital simulator. The attached concept is the identity and style reference for the fictional adult Chinese nurse. Output just one LARGE, perfectly centered, absolutely front-facing, bilaterally symmetric face photograph of this same adult woman. Head is vertical, nose points directly at camera, both eyes on perfectly level line, straight gaze, mouth closed subtle friendly smile. No rotation in any direction. Highly realistic natural youthful adult skin texture, very subtle normal pores, natural Chinese dark eyes and brows, no cosmetics, no filters. Extremely soft broad frontal ambient lighting, no strong shadows and no specular highlights. Light blue bouffant surgical hair cap enclosing all hair, rim very close to hair line high on forehead, visible ears, unobscured entire bare FACE with no mask. No glasses, jewelry, watermark, scene, UI, tools, hands or text. Plain light gray background, 120mm long lens, sharp focus across face. Tight symmetrical crop, chin just above bottom edge, cap touching upper edge, eyes roughly 46% from top, face from ear to ear spanning 78% of image width. This is a portrait headshot above the collar, the neutral diffuse lighting and accurate proportions matter most.

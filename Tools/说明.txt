@@ -1,0 +1,28 @@
+﻿三维场景与器械资源重建
+
+运行游戏和使用 Unity 编译程序时，无需安装下述资源生成工具。Assets/Resources 中已经包含场景、贴图与手部数据。重建会覆盖生成物，建议操作前保留工程副本。
+
+一、重建 ward.bytes
+使用 Node.js 24，在 Tools 目录执行下列命令。依赖由 npm 安装，不随游戏本体分发。
+
+    npm install --no-save @napi-rs/canvas@1.2.1
+    node rebuild.mjs
+
+脚本使用 ../Assets/Resources/ 下的 course.json 和 LabCJK.ttf，输出同目录的 ward.bytes。字体按 LabCJK 别名加载，缺失时停止重建。无需外部贴图库或下载医院影像。
+
+二、定位修改内容
+    model.mjs                     通用几何、基础房间、柜体与服装
+    prep.mjs / supplies.mjs       入口门禁、换鞋和备物
+    theatre.mjs / fixtures.mjs    手术室、控制台、无影灯和机械臂
+    surfaces.mjs / screens.mjs     地胶、钢板、设备界面及教学示意屏
+    catalogue.mjs                 原有 Blender 教学模型的可复用网格
+    batch.mjs / rebuild.mjs       标签图集、网格合并、场景节点与二进制导出
+
+手部单独生成。修改手部前请备份手部动作模型.blend 和 hands.bytes。在 Tools 目录另开独立的 Blender 5.3 后台进程执行下列命令。
+
+    blender --background --factory-startup --python glove.py
+
+手部脚本会初始化新场景，将手部动作模型.blend 写入 Tools，将 hands.bytes 写入 ../Assets/Resources。直接编辑独立交付的 .blend 文件不会自动改写已烘焙资产。UI、动作、交互、接线与评分由 Unity C# 控制。
+
+三、复核
+在 Unity 中启动 Assets/Training.unity。检查入口标牌、货架品名、屏幕文字、控制台、器械和机械臂动画。若移动模型，需要同步校正 Unity 交互点。在目标电脑和头显上分别确认可读性及帧率。

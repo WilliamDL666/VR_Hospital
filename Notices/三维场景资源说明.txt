@@ -1,0 +1,17 @@
+﻿三维场景资源来源与许可记录
+
+适用范围为本工程的 Tools 及其导出的场景文件 ward.bytes。该记录用于追溯资源，不能代替项目其他模块或采购素材的授权文件。
+
+1. 场景、设备与器械
+   项目程序化建模源文件为 model.mjs、prep.mjs、supplies.mjs、theatre.mjs 和 fixtures.mjs。catalogue.mjs 包含项目既有 Blender 教学示意网格。手部模型由 glove.py 生成。场景及器械均为培训示意，需由项目委托方组织专业复核。
+
+2. 表面与屏幕
+   地胶、拉丝钢板、设备指示图形在 surfaces.mjs 中通过固定种子噪声、几何图形和图文绘制生成。监护、视觉与机械臂三种模拟屏幕由 screens.mjs 绘制。场景生成过程不读取外部 JPG 或医院影像。项目旧版的 3D66 外部贴图没有纳入这份工具源码及重建后的 ward.bytes。
+
+3. 第三方重建工具
+   three.mjs、core.mjs 和 RoundedBoxGeometry.mjs 来自 Three.js，MIT 许可文件见同目录 three.LICENSE.txt。
+   Node.js 绘图依赖 @napi-rs/canvas 1.2.1 通过 npm 单独安装。随附上游许可原文见 canvas.LICENSE.txt。此依赖用于开发期生成，不需在 Windows 玩家电脑及头显端安装。
+   标牌、设备文字使用工程中的 LabCJK.ttf 烘焙。字体的来源、作者与开放许可见项目单独随附的字体许可资料。
+
+4. 资源核对
+   工程中 ward.bytes 含 95 个命名组，涵盖房间、关节、教学角色、8 件识别器械、30 项备物和 4 项体位用品等。标签使用共享图集。内部屏幕图形为模拟数据，不显示真实病历信息。

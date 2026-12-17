@@ -1,0 +1,781 @@
+{
+  "abdominal": [
+    {
+      "id": "S04-01",
+      "m": "S04",
+      "kind": "assembly",
+      "prompt": "在台上组装鞘卡，取出成品并逐一放入患者腹部标记位。",
+      "opts": [
+        "套管",
+        "密封组件",
+        "闭孔器"
+      ],
+      "answer": [
+        0,
+        1,
+        2
+      ],
+      "points": 4,
+      "penalty": 0.5,
+      "source": "术式——肾部分切 · 教学模拟"
+    },
+    {
+      "id": "S04-02",
+      "m": "S04",
+      "kind": "armset",
+      "prompt": "右肾部分切除 · 经腹    选择本例使用的三支机械臂",
+      "opts": [
+        "1 号臂",
+        "2 号臂",
+        "3 号臂",
+        "4 号臂"
+      ],
+      "answer": [
+        0,
+        1,
+        2
+      ],
+      "points": 2,
+      "penalty": 0.5
+    },
+    {
+      "id": "S04-03",
+      "m": "S04",
+      "kind": "dock",
+      "prompt": "对接 1 号臂，确认连接环固定。",
+      "opts": [
+        "1 号臂",
+        "2 号臂",
+        "3 号臂",
+        "4 号臂"
+      ],
+      "answer": [
+        0
+      ],
+      "points": 2,
+      "penalty": 0.5,
+      "source": "术式——肾部分切 · 教学模拟",
+      "arm": 0
+    },
+    {
+      "id": "S04-04",
+      "m": "S04",
+      "kind": "dock",
+      "prompt": "对接 2 号臂，确认连接环固定。",
+      "opts": [
+        "1 号臂",
+        "2 号臂",
+        "3 号臂",
+        "4 号臂"
+      ],
+      "answer": [
+        1
+      ],
+      "points": 2,
+      "penalty": 0.5,
+      "source": "术式——肾部分切 · 教学模拟",
+      "arm": 1
+    },
+    {
+      "id": "S04-05",
+      "m": "S04",
+      "kind": "dock",
+      "prompt": "对接 3 号臂，确认连接环固定。",
+      "opts": [
+        "1 号臂",
+        "2 号臂",
+        "3 号臂",
+        "4 号臂"
+      ],
+      "answer": [
+        2
+      ],
+      "points": 2,
+      "penalty": 0.5,
+      "source": "术式——肾部分切 · 教学模拟",
+      "arm": 2
+    },
+    {
+      "id": "S04-06",
+      "m": "S04",
+      "kind": "scope",
+      "prompt": "将 30° 内窥镜放到对应机械臂上。",
+      "opts": [
+        "1 号臂",
+        "2 号臂",
+        "3 号臂",
+        "4 号臂"
+      ],
+      "answer": [
+        1
+      ],
+      "points": 3,
+      "penalty": 1,
+      "source": "术式——肾部分切 · 教学模拟"
+    },
+    {
+      "id": "S04-07",
+      "m": "S04",
+      "kind": "calibrate",
+      "prompt": "在镜头控制柄上开启照明。",
+      "opts": [
+        "定位",
+        "摄像",
+        "照明"
+      ],
+      "answer": [
+        2
+      ],
+      "points": 2,
+      "penalty": 0.5,
+      "source": "术式——肾部分切 · 教学模拟"
+    },
+    {
+      "id": "S04-08",
+      "m": "S04",
+      "kind": "hold",
+      "prompt": "按住镜头定位键，直到进度环完成。",
+      "opts": [
+        "定位",
+        "摄像",
+        "照明"
+      ],
+      "answer": [
+        0
+      ],
+      "points": 2,
+      "penalty": 0.5,
+      "source": "术式——肾部分切 · 教学模拟",
+      "hold": 700
+    },
+    {
+      "id": "S04-09",
+      "m": "S04",
+      "kind": "guard",
+      "prompt": "为指定器械安装尖端保护器。",
+      "opts": [
+        "剪刀",
+        "马里兰双极钳",
+        "无创双极钳",
+        "大力抓钳",
+        "无创抓钳",
+        "黑钻微型钳",
+        "达芬奇电钩",
+        "持针器"
+      ],
+      "answer": [
+        0
+      ],
+      "points": 2,
+      "penalty": 0.5,
+      "source": "术式——肾部分切 · 教学模拟"
+    },
+    {
+      "id": "S04-10",
+      "m": "S04",
+      "kind": "mount",
+      "prompt": "为右肾经腹病例的 1 号臂选择器械。",
+      "opts": [
+        "剪刀",
+        "双极钳"
+      ],
+      "answer": [
+        1
+      ],
+      "points": 4.5,
+      "penalty": 1,
+      "arm": 0
+    },
+    {
+      "id": "S04-11",
+      "m": "S04",
+      "kind": "mount",
+      "prompt": "为右肾经腹病例的 3 号臂选择器械。",
+      "opts": [
+        "剪刀",
+        "双极钳"
+      ],
+      "answer": [
+        0
+      ],
+      "points": 4.5,
+      "penalty": 1,
+      "arm": 2
+    }
+  ],
+  "lumbar": [
+    {
+      "id": "S04-01",
+      "m": "S04",
+      "kind": "assembly",
+      "prompt": "在台上组装鞘卡，取出成品并逐一放入患者腹部标记位。",
+      "opts": [
+        "套管",
+        "密封组件",
+        "闭孔器"
+      ],
+      "answer": [
+        0,
+        1,
+        2
+      ],
+      "points": 4,
+      "penalty": 0.5,
+      "source": "术式——肾部分切 · 教学模拟"
+    },
+    {
+      "id": "S04-02",
+      "m": "S04",
+      "kind": "armset",
+      "prompt": "右肾部分切除 · 经腰    选择本例使用的三支机械臂",
+      "opts": [
+        "1 号臂",
+        "2 号臂",
+        "3 号臂",
+        "4 号臂"
+      ],
+      "answer": [
+        1,
+        2,
+        3
+      ],
+      "points": 2,
+      "penalty": 0.5
+    },
+    {
+      "id": "S04-03",
+      "m": "S04",
+      "kind": "dock",
+      "prompt": "对接 2 号臂，确认连接环固定。",
+      "opts": [
+        "1 号臂",
+        "2 号臂",
+        "3 号臂",
+        "4 号臂"
+      ],
+      "answer": [
+        1
+      ],
+      "points": 2,
+      "penalty": 0.5,
+      "source": "术式——肾部分切 · 教学模拟",
+      "arm": 1
+    },
+    {
+      "id": "S04-04",
+      "m": "S04",
+      "kind": "dock",
+      "prompt": "对接 3 号臂，确认连接环固定。",
+      "opts": [
+        "1 号臂",
+        "2 号臂",
+        "3 号臂",
+        "4 号臂"
+      ],
+      "answer": [
+        2
+      ],
+      "points": 2,
+      "penalty": 0.5,
+      "source": "术式——肾部分切 · 教学模拟",
+      "arm": 2
+    },
+    {
+      "id": "S04-05",
+      "m": "S04",
+      "kind": "dock",
+      "prompt": "对接 4 号臂，确认连接环固定。",
+      "opts": [
+        "1 号臂",
+        "2 号臂",
+        "3 号臂",
+        "4 号臂"
+      ],
+      "answer": [
+        3
+      ],
+      "points": 2,
+      "penalty": 0.5,
+      "source": "术式——肾部分切 · 教学模拟",
+      "arm": 3
+    },
+    {
+      "id": "S04-06",
+      "m": "S04",
+      "kind": "scope",
+      "prompt": "将 30° 内窥镜放到对应机械臂上。",
+      "opts": [
+        "1 号臂",
+        "2 号臂",
+        "3 号臂",
+        "4 号臂"
+      ],
+      "answer": [
+        2
+      ],
+      "points": 3,
+      "penalty": 1,
+      "source": "术式——肾部分切 · 教学模拟"
+    },
+    {
+      "id": "S04-07",
+      "m": "S04",
+      "kind": "calibrate",
+      "prompt": "在镜头控制柄上开启照明。",
+      "opts": [
+        "定位",
+        "摄像",
+        "照明"
+      ],
+      "answer": [
+        2
+      ],
+      "points": 2,
+      "penalty": 0.5,
+      "source": "术式——肾部分切 · 教学模拟"
+    },
+    {
+      "id": "S04-08",
+      "m": "S04",
+      "kind": "hold",
+      "prompt": "按住镜头定位键，直到进度环完成。",
+      "opts": [
+        "定位",
+        "摄像",
+        "照明"
+      ],
+      "answer": [
+        0
+      ],
+      "points": 2,
+      "penalty": 0.5,
+      "source": "术式——肾部分切 · 教学模拟",
+      "hold": 700
+    },
+    {
+      "id": "S04-09",
+      "m": "S04",
+      "kind": "guard",
+      "prompt": "为指定器械安装尖端保护器。",
+      "opts": [
+        "剪刀",
+        "马里兰双极钳",
+        "无创双极钳",
+        "大力抓钳",
+        "无创抓钳",
+        "黑钻微型钳",
+        "达芬奇电钩",
+        "持针器"
+      ],
+      "answer": [
+        0
+      ],
+      "points": 2,
+      "penalty": 0.5,
+      "source": "术式——肾部分切 · 教学模拟"
+    },
+    {
+      "id": "S04-10",
+      "m": "S04",
+      "kind": "mount",
+      "prompt": "为右肾经腰病例的 2 号臂选择器械。",
+      "opts": [
+        "剪刀",
+        "双极钳"
+      ],
+      "answer": [
+        1
+      ],
+      "points": 4.5,
+      "penalty": 1,
+      "arm": 1
+    },
+    {
+      "id": "S04-11",
+      "m": "S04",
+      "kind": "mount",
+      "prompt": "为右肾经腰病例的 4 号臂选择器械。",
+      "opts": [
+        "剪刀",
+        "双极钳"
+      ],
+      "answer": [
+        0
+      ],
+      "points": 4.5,
+      "penalty": 1,
+      "arm": 3
+    }
+  ],
+  "common": [
+    {
+      "id": "S05-01",
+      "m": "S05",
+      "kind": "single",
+      "prompt": "本案例中，“哈巴狗”夹的作用是什么？",
+      "opts": [
+        "固定镜头",
+        "阻断肾动脉",
+        "固定体位",
+        "牵引缝线"
+      ],
+      "answer": [
+        1
+      ],
+      "points": 2.5,
+      "penalty": 0
+    },
+    {
+      "id": "S05-02",
+      "m": "S05",
+      "kind": "single",
+      "prompt": "按本案例题库，阻断时间上限是多少？",
+      "opts": [
+        "15 分钟",
+        "20 分钟",
+        "25 分钟",
+        "30 分钟"
+      ],
+      "answer": [
+        3
+      ],
+      "points": 2.5,
+      "penalty": 0
+    },
+    {
+      "id": "S05-03",
+      "m": "S05",
+      "kind": "single",
+      "prompt": "本案例中，3-0 倒刺线用于缝合哪层组织？",
+      "opts": [
+        "肾髓质",
+        "肾组织全层",
+        "皮肤",
+        "皮下组织"
+      ],
+      "answer": [
+        0
+      ],
+      "points": 2.5,
+      "penalty": 0
+    },
+    {
+      "id": "S05-04",
+      "m": "S05",
+      "kind": "single",
+      "prompt": "本案例中，2-0 倒刺线用于缝合哪层组织？",
+      "opts": [
+        "皮下组织",
+        "肾髓质",
+        "肾组织全层",
+        "皮肤"
+      ],
+      "answer": [
+        2
+      ],
+      "points": 2.5,
+      "penalty": 0
+    },
+    {
+      "id": "C01-01",
+      "m": "C01",
+      "kind": "pose",
+      "prompt": "本例经腹肾部分切除术采用何种体位？",
+      "opts": [
+        "左侧卧位",
+        "右侧卧位",
+        "人字位",
+        "半侧卧位"
+      ],
+      "answer": [
+        3
+      ],
+      "points": 8,
+      "penalty": 0
+    },
+    {
+      "id": "C01-02",
+      "m": "C01",
+      "kind": "cart",
+      "prompt": "按本例清单准备体位用品并逐件交接。",
+      "opts": [],
+      "answer": [],
+      "points": 11,
+      "penalty": 0,
+      "items": [
+        {
+          "name": "背部体位垫",
+          "unit": "个",
+          "qty": 1,
+          "id": "K01"
+        },
+        {
+          "name": "腿部体位垫",
+          "unit": "个",
+          "qty": 1,
+          "id": "K02"
+        },
+        {
+          "name": "环形保护圈",
+          "unit": "个",
+          "qty": 2,
+          "id": "K03"
+        },
+        {
+          "name": "腰托",
+          "unit": "个",
+          "qty": 2,
+          "id": "K04"
+        },
+        {
+          "name": "腰托固定器",
+          "unit": "个",
+          "qty": 2,
+          "id": "K05"
+        },
+        {
+          "name": "棉垫",
+          "unit": "个",
+          "qty": 2,
+          "id": "K06"
+        },
+        {
+          "name": "头圈",
+          "unit": "个",
+          "qty": 1,
+          "id": "K07"
+        },
+        {
+          "name": "托手板",
+          "unit": "个",
+          "qty": 1,
+          "id": "K08"
+        },
+        {
+          "name": "约束带",
+          "unit": "条",
+          "qty": 2,
+          "id": "K09"
+        },
+        {
+          "name": "沙袋",
+          "unit": "个",
+          "qty": 1,
+          "id": "K10"
+        },
+        {
+          "name": "小被子",
+          "unit": "床",
+          "qty": 2,
+          "id": "K11"
+        }
+      ]
+    },
+    {
+      "id": "C01-03",
+      "m": "C01",
+      "kind": "position",
+      "prompt": "核对模拟患者信息、部位和皮肤状态",
+      "opts": [],
+      "answer": [],
+      "points": 1,
+      "penalty": 0.25,
+      "target": 0
+    },
+    {
+      "id": "C01-04",
+      "m": "C01",
+      "kind": "position",
+      "prompt": "将体位用品车移到手术床旁",
+      "opts": [],
+      "answer": [],
+      "points": 1,
+      "penalty": 0.25,
+      "target": 1
+    },
+    {
+      "id": "C01-05",
+      "m": "C01",
+      "kind": "position",
+      "prompt": "保护隐私，盖被保暖，核对床面位置",
+      "opts": [],
+      "answer": [],
+      "points": 1,
+      "penalty": 0.25,
+      "target": 2
+    },
+    {
+      "id": "C01-06",
+      "m": "C01",
+      "kind": "position",
+      "prompt": "放置带棉垫的托手板",
+      "opts": [],
+      "answer": [],
+      "points": 1,
+      "penalty": 0.25,
+      "target": 3
+    },
+    {
+      "id": "C01-07",
+      "m": "C01",
+      "kind": "position",
+      "prompt": "模拟团队协作移位",
+      "opts": [],
+      "answer": [],
+      "points": 1,
+      "penalty": 0.25,
+      "target": 4
+    },
+    {
+      "id": "C01-08",
+      "m": "C01",
+      "kind": "position",
+      "prompt": "模拟半侧卧位并安置头圈",
+      "opts": [],
+      "answer": [],
+      "points": 1,
+      "penalty": 0.25,
+      "target": 5
+    },
+    {
+      "id": "C01-09",
+      "m": "C01",
+      "kind": "position",
+      "prompt": "核对双侧手臂支撑",
+      "opts": [],
+      "answer": [],
+      "points": 1,
+      "penalty": 0.25,
+      "target": 6
+    },
+    {
+      "id": "C01-10",
+      "m": "C01",
+      "kind": "position",
+      "prompt": "安置腿垫和踝部保护圈",
+      "opts": [],
+      "answer": [],
+      "points": 1,
+      "penalty": 0.25,
+      "target": 7
+    },
+    {
+      "id": "C01-11",
+      "m": "C01",
+      "kind": "position",
+      "prompt": "安置腹侧和背部支撑",
+      "opts": [],
+      "answer": [],
+      "points": 1,
+      "penalty": 0.25,
+      "target": 8
+    },
+    {
+      "id": "C01-12",
+      "m": "C01",
+      "kind": "position",
+      "prompt": "确认盖被和约束带",
+      "opts": [],
+      "answer": [],
+      "points": 1,
+      "penalty": 0.25,
+      "target": 9
+    },
+    {
+      "id": "C01-13",
+      "m": "C01",
+      "kind": "position",
+      "prompt": "检查体位、受压点和管路",
+      "opts": [],
+      "answer": [],
+      "points": 1,
+      "penalty": 0.25,
+      "target": 10
+    },
+    {
+      "id": "C04-01",
+      "m": "C04",
+      "kind": "region",
+      "prompt": "设置本病例的解剖区域。",
+      "opts": [
+        "THORACIC · 胸部",
+        "CARDIAC · 心脏",
+        "UPPER ABDOMINAL · 上腹",
+        "LOWER ABDOMINAL · 下腹",
+        "RENAL · 肾脏",
+        "PELVIC · 盆腔"
+      ],
+      "answer": [
+        4
+      ],
+      "points": 5,
+      "penalty": 0,
+      "source": "术式——肾部分切 · 教学模拟"
+    },
+    {
+      "id": "C04-02",
+      "m": "C04",
+      "kind": "side",
+      "prompt": "请选择本例患者侧别。",
+      "opts": [
+        "PATIENT RIGHT · 患者右侧",
+        "PATIENT LEFT · 患者左侧"
+      ],
+      "answer": [
+        0
+      ],
+      "points": 5,
+      "penalty": 0,
+      "source": "术式——肾部分切 · 教学模拟"
+    },
+    {
+      "id": "C04-03",
+      "m": "C04",
+      "kind": "park",
+      "prompt": "将平台车移动至任务要求的床旁区域。",
+      "opts": [
+        "床头",
+        "患者左侧",
+        "床尾",
+        "患者右侧"
+      ],
+      "answer": [
+        3
+      ],
+      "points": 6,
+      "penalty": 2,
+      "source": "术式——肾部分切 · 教学模拟"
+    },
+    {
+      "id": "C04-04",
+      "m": "C04",
+      "kind": "laser",
+      "prompt": "操控定位手柄，在腹部教学术野完成十字对准。",
+      "opts": [],
+      "answer": [],
+      "points": 6,
+      "penalty": 1,
+      "source": "术式——肾部分切 · 教学模拟",
+      "radius": 0.085,
+      "dwell": 600
+    },
+    {
+      "id": "C04-05",
+      "m": "C04",
+      "kind": "ports",
+      "prompt": "对照本例示意布置模拟接口，逐个复核。",
+      "opts": [
+        "1 号臂",
+        "2 号臂",
+        "3 号臂"
+      ],
+      "answer": [
+        0,
+        1,
+        2
+      ],
+      "points": 8,
+      "penalty": 1
+    }
+  ]
+}

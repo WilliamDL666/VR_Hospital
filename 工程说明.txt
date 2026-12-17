@@ -1,0 +1,62 @@
+﻿护理实训 0.11.0  工程入口与场景编辑
+
+一  打开与编译
+工程版本为 Unity 2022.3.54f1，目标平台为 Windows x86_64。压缩包不分发 PICO SDK 源包。第一次打开压缩包中的工程之前，关闭编辑器，在工程根目录执行 .\Restore-PicoSDK.ps1。该脚本使用官方仓库固定版本并检查归档散列，支持用 -Archive 指向相同归档，详见脚本和 Notices 目录。导入还需 Unity 的包依赖。直接运行 Windows 包不需要这个步骤。
+游戏入口为 Assets/Training.unity，场景对象由 NursingLab 在播放时创建。用 Nursing Lab 菜单中的 Build Windows PC VR 生成本版双模式 EXE。无参数默认键鼠，-pcvr 尝试连接 OpenXR。当目标电脑未连接头显时只验收键鼠功能。
+
+二  调整楼层
+直接打开 Assets/HospitalFloor/Hospital.unity，可在层级面板查看主体、房间、天花和碰撞。选中物件按 F 聚焦。展开编号 09 的对象并启用它可查看吊顶与层流板。此场景用于编辑整层和检查模型。播放训练请切回 Training.unity。
+Part_ 开头的对象代表场景模型组，Box_ 开头的对象为水平碰撞框，部分组合件共享网格。移动物件后同时调整相应碰撞框。保存场景后使用 Nursing Lab 菜单中的 Publish current floor to tour 同步位置到 Resources/floorplan.json，更新前会在 Tools 中生成备份。仅同步现有 Part_ 根节点的位置、绕 X 和 Y 的旋转、水平缩放，以及现有 Box_ 碰撞框的水平包围盒。请保留名称及编号。调整任务关卡时另行修改 LabWorld、LabMovement、ParcelDisplay 等对应的交互和碰撞坐标。
+Create editable floor copy 根据当前资源创建一份新的独立场景。Unity 资产体积主要来自可编辑场景的原生网格库，Windows 运行包只使用烘焙后的数据。
+
+三  历史模型与布置底稿
+Models/手术中心楼层.blend 为 Blender 5.3 分层布置，默认隐藏第 09 组天花，场景内另有相机。Models/器械与封装.blend 中的 15 类器械与 40 个封装物品可单独选择。另保留上一版护理教学模型库和手部动作文件。
+Tools/rooms.mjs、deck.mjs、plan.mjs、intake.mjs 分别控制房间陈设、墙体通道、整层布置及入口换鞋。theatre.mjs、instruments.mjs 和 parcels.mjs 生成手术室、器械与包装。读取 Tools/说明.txt 查阅 Node 依赖。执行 node rebuild.mjs 会一并重建 ward.bytes 与 floorplan.json，执行前请备份当前布置。改动 Blender 文件不会直接改写游戏运行资源。
+从工程根目录可用以下两条命令重新生成 Blender 文件。请在新进程中执行，生成前备份已修改的同名模型。
+blender --background --factory-startup --python Tools/hospital.py -- --preview
+blender --background --factory-startup --python Tools/collection.py
+
+四  模型依据
+楼层原始输入为 VR医院.zip 中的《手术室护士虚拟仿真场景图》和《小件物品建模详情》。房间内净尺寸和走道宽度参照平面标注。墙厚、层高、设备未标注的细节、镜面和材质为模拟实现。漫游中按室内空间缩放布置，正式训练按步骤加载房间。照片中的品牌图案未作标签复刻。包装名称、设备外观和尺寸按图示与教学用途建模，无厂商或院方校准。已有服装和角色基于原工程继续细化。模型作为培训场景示意，不作制造图纸或临床标准使用。
+Notices 中的 0.4.0 资料保留为原工程来源记录，旧版独立安装说明不适用于本次交付。发布前仍需核对课程、封面、提示音与依赖的授权。
+
+第十版器械与影像设备见第七节。
+
+五  课程与交互
+Assets/Scripts/CaseChoice.cs 在更衣后或进入专项时选择病例。Assets/Resources/course.json 提供原课程和九个模块分值，renal.json 按模块替换右肾病例内容，未替换的模块仍采用原课程。经腹支持两岗，经腰只开放洗手护士。巡回全程把 C04 的区域与入路方向设置安排在 C03 接线之前。
+LabStock、StockLedger、LabDispatch 分别管理数量、物品流转和交接。RenalStock、RenalModels、RenalPosition 负责肾部分切除体位用品、逐件签收和 11 步床旁仿真。11 类共 17 件。C01 只考半侧卧位，左右侧不计分，C04 的方向选择独立判断。
+Installation、MountHardware 和 WorkLens 处理装配、锁扣与操作近景。AbdominalField、AbdominalPorts 绘制遮盖后的模拟术野，管理鞘卡成品拿取、核对、归还及机械臂对接。前列腺病例 4 处，右肾两条入路各 3 处。
+LabWiring、VisionEquipment、VisionControls、VisionSignal 负责 C03 的右侧五路插头、设备端插孔、模拟信号和面板控件。PlatformPendant 处理 C04 蓝屏、方向控制、I/J/K/L 与对齐保持。RenalPlatform 处理右肾病例的最后复核。
+当前模块分值为洗手护士 S01 至 S05 分别 20、20、20、30、10 分，巡回护士 C01 至 C04 分别 30、20、20、30 分。两岗各 100 分。课程替换时应同步核对任务分值总和、清单、模块顺序与错误分支。模拟考核、题目细节、暂定分值、器械名称和数量尚待院方确认。
+
+六  设备来源与导出
+Models/达芬奇机器人1.fbx 为本次提供的模型。Models/达芬奇机器人.blend 保留编辑用部件。Assets/Resources/daVinci.bytes 包含患者车底座、四支机械臂分段、医生控制台和影像台车。ImportedCart.cs 负责场景装配、轴心与臂段联动。楼层漫游沿用外框并增加独立设备，C03 的操作面板、右侧插头与状态显示由脚本单独构建。
+Models/手术间精选设备.blend 从所供“达芬奇手术间.fbx”筛选了移动超声机、双屏立式设备、三层器械车、双层治疗车、医生滚轮椅及医疗器械柜。双屏设备具体用途待核。游戏库为 Assets/Resources/orDetails.bytes，摆放和碰撞见 OperatingRoom.cs。仅交付精选模型，未附整间原始 FBX。模型及其可转交范围须按原始授权核实。
+在工程根目录用 Blender 5.3 重新导出已编辑模型，可分别执行下列命令。重新导出前请备份资源并保留游戏部件标识及集合名称。
+blender --background "Models/达芬奇机器人.blend" --python Tools/importDaVinci.py -- --edited
+blender --background "Models/手术间精选设备.blend" --python Tools/importOrDetails.py
+若需要从原始 FBX 重新导入，参见两个脚本开头的说明。执行重新导入会覆盖同名 Blender 文件。旧版安装道具可用 node Tools/fitParts.mjs 重建 installation.bytes，使用 blender --background --factory-startup -P Tools/fitLibrary.py 重建 Models/安装部件.blend。
+Assets/Scripts 下的 LabWalk、LabWalkMark 和 LabWalkRoute 负责点击行走、标记和绕障。PanelUI、PanelArt、LabLobby 负责界面和岗位。Tools/ui-icons.mjs 可重建图标。编辑交互模型时请同步更新游戏碰撞、目标点和近景相机位置。
+
+七  第十版器械和设备
+运行资源已随附，编译游戏无需重建任何模型。Models/器械十五件_三段精修.blend 包含 15 件器械和配件的 45 个分段。集合 tri01A 至 tri15C 分别标识每件的三个部分。Models/Scopes9.blend 和 Models/InstrumentPlates 是旧版资料。
+Tools/trio10.py 调用 trio_heads.py、trio_drive.py、trio_aux.py 等脚本，生成新模型并导出到 Assets/Resources/scopes9.bytes。资源文件名沿用原名。请勿用旧版 scopes9.py 单独重建后覆盖这份运行资源。需要重新生成时，请先备份修改过的模型和运行资源，在工程根目录运行下列命令。
+blender -b --factory-startup --python-exit-code 1 -P Tools/trio10.py
+
+Models/影像台车与线端.blend 提供台车面板、插孔和线端。对应运行资源为 Assets/Resources/vision9.bytes。游戏中的接线、状态灯、显示屏、按钮和线缆交互由 Unity 负责。静态模型无法单独呈现接线后的亮屏状态。
+Assets/Scripts/TriStudio.cs 和 TriStudioUI.cs 管理整件、分解、三段、独立特写和腕部视角。C03 的接线逻辑见 LabWiring.cs。取消接线柱后，点击右侧插头再点击匹配插孔。单极、双极沿用左上和左下孔位。五路接入后亮屏，并等待玩家确认。
+插孔的外形、上缘台阶和凹槽为参照正面图制作的可调几何。Tools/vision9.py 中的 port、socket_rings 及 BORE_DEPTH 可调孔形和孔深。两张腕部近照用于结构参照，I01 和 I02 的归属为外观推定，模型分组用于美术编辑，未验证实物拆装及尺寸。
+其他场景与角色资源包括 stock9.bytes、people9.bytes、ward.bytes 和 hands.bytes。既有工程中的旧版说明、场景审阅模型及以往渲染仅留作资料。第三方许可和来源记录见 Notices。交付文件不代表所有素材均已获得对外发布许可。
+
+八  运行与验证
+NursingVR.exe 默认使用桌面模式。-desktop -stockroom 直达备物间，-desktop -wiring 直达接线，-desktop -instruments 直达器械观察。-pcvr 通过已配置的电脑 OpenXR 运行环境启动串流模式。
+请在可写的程序副本中执行 NursingVR.exe -desktop -casetest 复测病例流程，或使用 -desktop -trisection 检查分段显示。自动化检查可能在运行目录生成 LabChecks。随包测试记录仅反映本轮解压复测情况。
+仅供游戏训练和演示。静态模型的外形、孔深、尺寸及交互逻辑不用于真实医疗操作、临床评估或制造检验。
+
+九  第十一版场景和大厅
+本次保留第十版的模型文件、题库、接线及计分。大厅取景来自 Models/手术间_审阅.blend，使用原四臂手术车。Tools/cover11.py 在后台渲染 Assets/Resources/cover.png，不保存 Blender 场景。若需重新渲染，在有 Models 目录的工程根目录执行以下命令。
+blender -b "Models/手术间_审阅.blend" --python-exit-code 1 -P Tools/cover11.py
+
+Lab.shader 复用原有地板纹理，调整浅蓝色颗粒和柔光反射。Contact.shader 调整地面接触阴影。OperatingRoom.cs 和 LabAssets.cs 在加载时选取已有的柜体、折叠包和器械盒替换原手术室背景柜。更新 stock9.bytes 或 ward.bytes 后应重新查看陈设位置和取景。
+在可写目录运行 NursingVR.exe -desktop -scene11 -screen-width 1920 -screen-height 1080 -screen-fullscreen 0，可在 LabChecks 下查看第十一版各机位截图。固定机位用于比较画面，并未覆盖玩家所有视角。
+仓库仅保留运行和编译所需的 Unity 工程、工具、说明和授权记录。Models 中的可编辑模型和 Assets/HospitalFloor 的楼层编辑副本在完整工程压缩包内。
