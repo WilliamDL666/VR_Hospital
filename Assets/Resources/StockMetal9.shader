@@ -8,6 +8,7 @@ Shader "Nursing/SupplySteel" {
    #pragma multi_compile_instancing
    #pragma target 3.0
    #include "UnityCG.cginc"
+   #include "Realism9.cginc"
    struct app { float4 v:POSITION;float3 n:NORMAL;float4 c:COLOR;float2 baked:TEXCOORD0;UNITY_VERTEX_INPUT_INSTANCE_ID };
    struct v2f { float4 pos:SV_POSITION;float3 n:TEXCOORD0;float3 p:TEXCOORD1;float3 c:COLOR;float ao:TEXCOORD2;UNITY_VERTEX_OUTPUT_STEREO };
    v2f vert(app v){
@@ -24,6 +25,7 @@ Shader "Nursing/SupplySteel" {
      float alloy=(1-smoothstep(.09,.19,range))*smoothstep(.22,.42,i.c.r)*(1-smoothstep(.81,.86,i.c.r));
      float oc=.82+.18*smoothstep(.02,.42,p.y);
      oc*=1.069-.343*i.ao;
+     float3 world=p;
      float3 local=mul(unity_WorldToObject,float4(p,1)).xyz;
      if(_WalkLevel>.5)p=local;
      if((p.z>1.44&&p.z<2.24&&p.x<-.32)||(p.x<-4.12&&p.z<0&&p.z>-1.72)){
@@ -60,7 +62,18 @@ Shader "Nursing/SupplySteel" {
      float ceiling=glint(tile.x,.285)*glint(tile.y,.24)*smoothstep(.13,.62,r.y);
      float reflection=.05+.08*saturate(r.y+.5)+.145*glint(r.y-.45,.24)+.066*glint(r.y+.28,.1)+.052*glint(r.y-.073,.109)+.286*ceiling;
      float3 steel=c*.596+float3(1,.997,.96)*(reflection+brushed+rim*.135+sheen*.23);
-     float3 color=lerp(c+.10*sheen+.066*rim,steel,alloy)*oc;
+     float3 paint=c+.10*sheen+.066*rim;
+     if(probeLive9()){
+       // Brushed stainless shelving and painted parts against the reflection of the real room.
+       float nv=saturate(dot(n,v));
+       float3 ns=normalize(n+ripple9(local)*.001);
+       float3 rs=reflect(-v,ns);
+       float open=saturate(1.12-.62*i.ao)*saturate(1+1.6*dot(rs,n));
+       float3 f0=i.c*.52+.06;
+       steel=c*.5+probe9(world,rs,.5)*fresnel9(f0,nv,.5)*open+float3(1,.997,.96)*(brushed*1.6+sheen*.1);
+       paint=c*(1-fresnel9(float3(.04,.04,.04),nv,.52))+probe9(world,rs,.52)*fresnel9(float3(.04,.04,.04),nv,.52)*open+.045*sheen;
+     }
+     float3 color=lerp(paint,steel,alloy)*oc;
      float textile=saturate((i.c.b-i.c.r-.084)*6);
      float2 t=float2(p.x+p.z*.51,p.y-.021*p.x);
      float crease=sin(88*t.x+sin(47*t.y)*1.05)*.65+sin(56*t.y+sin(35*t.x)*2.13);

@@ -58,6 +58,7 @@ public sealed partial class NursingLab {
         }
         player.uniform=false;
         Shader.SetGlobalFloat("_WalkLevel",1);
+        if(probe)probe.Roam();
         Shader.SetGlobalFloat("_StudioOR",0);
         if(!player.vr){floorRoute??=new FloorRoute(this);floorRoute.PrepareTour();}
         TourJump(0);

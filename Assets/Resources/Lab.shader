@@ -9,6 +9,7 @@ Shader "Nursing/Porcelain" {
    #pragma multi_compile_instancing
    #pragma target 3.0
    #include "UnityCG.cginc"
+   #include "Realism9.cginc"
    sampler2D _MainTex; float4 _Color, _MainTex_TexelSize; float _Finish, _WalkLevel, _Reflect9, _StudioOR;
    float4x4 _Floor9VP;
    sampler2D _Floor9;
@@ -45,8 +46,8 @@ Shader "Nursing/Porcelain" {
      }
      return 1-min(.585,s);
    }
-   struct Input {float4 pos:POSITION;float3 normal:NORMAL;float4 color:COLOR;float2 uv:TEXCOORD0;UNITY_VERTEX_INPUT_INSTANCE_ID};
-   struct Output {float4 pos:SV_POSITION; float4 color:COLOR; float2 uv:TEXCOORD0;float3 n:TEXCOORD1;float3 wp:TEXCOORD2;UNITY_VERTEX_OUTPUT_STEREO};
+   struct Input {float4 pos:POSITION;float3 normal:NORMAL;float4 color:COLOR;float2 uv:TEXCOORD0;float2 baked:TEXCOORD1;UNITY_VERTEX_INPUT_INSTANCE_ID};
+   struct Output {float4 pos:SV_POSITION; float4 color:COLOR; float2 uv:TEXCOORD0;float3 n:TEXCOORD1;float3 wp:TEXCOORD2;float4 lp:TEXCOORD3;UNITY_VERTEX_OUTPUT_STEREO};
    Output vert(Input v){
      Output o;
      UNITY_SETUP_INSTANCE_ID(v);
@@ -54,6 +55,8 @@ Shader "Nursing/Porcelain" {
      UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(o);
      o.pos=UnityObjectToClipPos(v.pos);o.uv=v.uv;
      o.n=UnityObjectToWorldNormal(v.normal);o.wp=mul(unity_ObjectToWorld,v.pos).xyz;
+     // Object position for surface detail, and the occlusion baked in Blender (0 = open).
+     o.lp=float4(v.pos.xyz,saturate(v.baked.x));
      o.color=v.color;return o;
    }
    float3 softbox(float3 v,float3 n,float3 dir,float gloss){
@@ -102,7 +105,7 @@ Shader "Nursing/Porcelain" {
      if(drape&&col.g>col.r+.156&&col.b>col.r+.14){
        col=lerp(float3(.133,.31,.52),float3(.374,.623,.85),saturate(col.g*1.55-.17));
      }
-     if(emissive>.99)return float4(col,1);
+     if(emissive>.99)return float4(emit9(col),1);
      float energy=max(max(col.x,col.y),col.z);
      float dark=saturate((.9-energy)*1.3);
      float grey=1-saturate((max(energy-col.r,energy-col.b)-.055)*6);
@@ -136,8 +139,39 @@ Shader "Nursing/Porcelain" {
      wallDist = lerp(wallDist,1.0,_WalkLevel);float corner=.82+.18*smoothstep(0,.46,wallDist);
      light*=lerp(1,corner,saturate(abs(n.y)));
      light*=.76+.24*smoothstep(-.05,.52,wp.y);
+     // Creases, undersides and gaps between parts, baked per vertex.
+     float calm=saturate(1.2-length(fwidth(i.lp.xyz))*26);
+     float occluded=i.lp.w;
+     light*=1-(shell?.42:.68)*occluded;
      float3 lit=col*light;
      float3 sheen=softbox(view,n,key,gloss)+softbox(view,n,fill,gloss*.65);
+     if(probeLive9()){
+       // Physically based response against the reflection of the actual room.
+       float polished=step(.8,_Finish)*step(_Finish,1.25);
+       float tone=saturate(grey*(.94-smoothstep(.74,.96,energy))*smoothstep(.26,.56,energy));
+       // Neutral mid greys are bare or brushed metal. White, coloured and dark parts are paint, plastic or rubber.
+       float metal=(shell||fabric>.5)?0:tone*lerp(.82,.7,polished);
+       float darkGloss=grey*(1-smoothstep(.10,.26,energy));
+       float rough=lerp(lerp(.52,.34,polished),.48,metal);
+       rough=lerp(rough,.38,darkGloss*(1-metal));
+       if(shell)rough=.7;
+       rough=lerp(rough,.96,fabric);
+       float3 ns=normalize(n+ripple9(i.lp.xyz)*((shell?0:.0012)*calm*(1-fabric)));
+       float3 rs=reflect(-view,ns);
+       float nv=saturate(dot(ns,view));
+       // Lacquered housings keep their pale pearl finish under the clear coat.
+       lit=lerp(lit,lit*.51+float3(.93,.986,1)*(.21+.13*(n.y*.5+.5)),polished*(1-metal));
+       // Satin, brushed metal: about half mirror, half surface colour.
+       float3 f0=lerp(float3(.04,.04,.04),col*.52+.06,metal);
+       float3 F=fresnel9(f0,nv,rough);
+       float3 env=probe9(wp,rs,rough);
+       // Reflections fade inside creases and where the mirror direction dips below the surface.
+       float open=saturate(1-occluded*(.9-.35*nv))*saturate(1+1.6*dot(rs,n));
+       float3 mirror=env*F*open*(1-.9*fabric);
+       lit=lit*(1-.5*metal*open)*(1-F*(1-metal))+mirror;
+       // The key softbox stays as a small direct highlight; the panels themselves come from the probe.
+       lit+=sheen*lerp(.42,.25,metal)+fabric*float3(.65,.83,.88)*fres*(.062+.185*gloss);
+     }else{
      float top=lerp(.44,.93,r.y*.5+.5);
      float band=(1-smoothstep(.02,.18,abs(r.y-.47)))*.31+(1-smoothstep(.01,.11,abs(r.y+.32)))*.13;
      lit=lerp(lit,lit*.51+float3(.93,.986,1)*(top*.395+band*.61),alloy);
@@ -145,6 +179,7 @@ Shader "Nursing/Porcelain" {
      float edgeLight=1-smoothstep(.013,.127,abs(r.y-.14));
      lit+=alloy*(spec*.125+edgeLight*.046);
      lit+=sheen+float3(.65,.83,.88)*fres*(.062+.185*gloss);
+     }
      if(isFloor){
        float2 ref=wp.xz+r.xz*3.55/max(r.y,.06);
        float2 cells=abs(frac((ref+float2(0,1.012))/float2(2,3))-.5);
@@ -162,11 +197,15 @@ Shader "Nursing/Porcelain" {
          // outermost texel across the floor when the player turns.
          float2 edge=smoothstep(0,.052,min(q,1-q));
          float weight=edge.x*edge.y*step(.001,proj.w);
-         float m=2.65+1.28*fres;
+         float m=2.6+1.3*fres;
          float3 reflected=tex2Dlod(_Floor9,float4(saturate(q),0,m)).rgb;
-         lit=lerp(lit,reflected,weight*(.092+.166*fres));
+         lit=lerp(lit,reflected,weight*(.092+.2*fres));
+       }else if(probeLive9()){
+         // Headset and low detail: the room probe stands in for the planar reflection.
+         float f=1-saturate(dot(n,view));f*=f;
+         lit=lerp(lit,probe9(wp,r,.30),.05+.30*f*f);
        }
-       lit+=float3(1,.984,.953)*panels*(.035+.074*fres);
+       lit+=float3(1,.984,.953)*panels*(.036+.085*fres);
        lit*=grounded9(wp.xz);
        lit*=.78+.22*smoothstep(.012,.69,wallDist);
      }

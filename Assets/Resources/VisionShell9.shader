@@ -16,6 +16,7 @@ Shader "Nursing/Equipment face"
    #pragma vertex vert
    #pragma fragment frag
    #include "UnityCG.cginc"
+   #include "Realism9.cginc"
    float4 _Tint;
    float _Type;
    struct V {float4 vertex:POSITION; float3 normal:NORMAL; float4 color:COLOR; UNITY_VERTEX_INPUT_INSTANCE_ID};
@@ -70,7 +71,7 @@ Shader "Nursing/Equipment face"
            return float4(saturate(shade),1);
        }
        float3 c=i.color.rgb;
-       if(i.color.a>.85)return float4(c,1);
+       if(i.color.a>.85)return float4(emit9(c),1);
        float peak=max(max(c.r,c.g),c.b);
        float chrome=smoothstep(.29,.61,peak)*(1-smoothstep(.77,.90,peak))*(1-smoothstep(.10,.2,peak-min(min(c.r,c.g),c.b)));
        float matte=1-chrome;
@@ -78,8 +79,18 @@ Shader "Nursing/Equipment face"
        float3 key=normalize(float3(-.52,.68,-.81));
        float3 fill=normalize(float3(.78,.53,-.39));
        float3 lit=c*(float3(.63,.646,.68)+n.y*.16+float3(.306,.30,.296)*saturate(dot(n,key))+.11*saturate(dot(n,fill)));
+       if(probeLive9()){
+           // Chrome trims and moulded housings mirror the actual room instead of a painted ceiling strip.
+           float nv=saturate(dot(n,v));
+           float rough=lerp(lerp(.5,.34,1-smoothstep(.12,.3,peak)),.36,chrome);
+           float3 F=fresnel9(lerp(float3(.04,.04,.04),c*.6+.08,chrome),nv,rough);
+           float3 rs=reflect(-v,normalize(n+ripple9(i.local)*.001));
+           lit=lit*(1-.55*chrome)*(1-F*(1-chrome))+probe9(i.world,rs,rough)*F*saturate(1+1.6*dot(rs,n));
+           lit+=(glint(v,n,key)+glint(v,n,fill)*.81)*.45;
+       }else{
        lit=lerp(lit,lit*(.69+.22*(r.y+.35))+ceiling(r)*.73+.112,chrome);
        lit+=glint(v,n,key)+glint(v,n,fill)*.81+fres*float3(.086,.105,.135);
+       }
        float shadow=1;
        if(_Type<1.5){
            float black=1-smoothstep(.14,.37,peak);

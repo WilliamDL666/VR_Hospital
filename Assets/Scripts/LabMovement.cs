@@ -7,6 +7,7 @@ using static LabAssets;
 public sealed partial class NursingLab {
     FirstPersonHands gloves;
     ContactLight contact;
+    RoomProbe probe;
     Transform[] doors=new Transform[2];
     Transform beam,storedShoes,staffCard;
     float stride,speed,impact,armReach,actionClock,actionTime,act,stepTime,handEffort;
@@ -25,6 +26,7 @@ public sealed partial class NursingLab {
         contact=player.eye.gameObject.AddComponent<ContactLight>();
         if(!player.vr)player.eye.gameObject.AddComponent<ClinicReflection>();
         contact.enabled=!player.vr&&PlayerPrefs.GetInt("desk.contact",1)!=0;
+        probe=gameObject.AddComponent<RoomProbe>();probe.eye=player.eye;
         gloves=player.vr?null:new FirstPersonHands(player,assets);
         clips=new AudioClip[6];
         // Short offline foley with different envelopes for a step, textile, latch, motor, scan and tray.
