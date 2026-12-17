@@ -58,6 +58,7 @@ public sealed partial class NursingLab {
     }
     Transform bedView;int whichBed;
     void Rebuild(){
+        rebuildSerial++;
         ClearNode(ref stations);ClearNode(ref carried);
         targets.Clear();stations=Node("Actions",transform);inspection=null;
         dwellSeconds.Clear();pressedSpot=returnPoint=null;fixture=latchRotor=activeKnob=null;
@@ -95,7 +96,7 @@ public sealed partial class NursingLab {
         if(Code=="S04"||Task?.kind=="position")guide.rectTransform.sizeDelta=new Vector2(564,80);
         subnote.text=player.vr?"左摇杆移动    右摇杆转向    扳机操作    "+(exam?"":"A 到站    X 转向    ")+"B 暂停    Y 归还":
           "左键点地    WASD 移动    右键转头    左键或 E 操作    "+(exam?"":"G 到站    R 转向    ")+"X 归还    Esc 暂停";
-        if(IsStock)subnote.text=player.vr?"扳机选品、调数量和拿放    Y 申请归位    B 暂停":"左键点地    E 拿放    1 至 9 选数量    B 收起清单    I 实物    X 归位    T 核对";
+        if(IsStock)subnote.text=player.vr?"扳机选品、调数量和拿放    Y 申请归位    B 暂停":"左键点地    E 拿放    1 至 9 选数量    B 收起清单    I 实物    X 归位    T 核对"+(Guided?"    空格 主操作":"");
         if(Task?.kind=="laser")subnote.text=LaserHint;
         var hint=Hint;
         focusRing.gameObject.SetActive(hint!=null&&!(instructorNote&&ShowRail));
@@ -294,6 +295,7 @@ public sealed partial class NursingLab {
     void Update(){
         if(!ready||photoMode)return;
         if(page==Page.Tour){TourTick();return;}
+        if(page!=Page.Work&&GuideBusy)GuideStop();
         if(page!=Page.Work&&FloorWalking)CancelWalk();
         player.Read(page==Page.Work&&!busy&&!IsMoving);
         if(!player.held)requireRelease=false;
@@ -336,6 +338,7 @@ public sealed partial class NursingLab {
                 if(exam)Pop("考核中请自行移动和瞄准");
                 else Approach(!player.go,true);
             }
+            GuideTick(uiHit);
         }
         if(travel){EndDwell();Follow();Animate();return;}
         if(player.cancel&&carrying>=0){

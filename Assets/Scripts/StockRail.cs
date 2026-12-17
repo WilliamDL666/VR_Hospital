@@ -6,14 +6,16 @@ using static LabAssets;
 // Each cropped icon is an orthographic Blender render of its actual in-game mesh.
 public sealed partial class NursingLab {
     bool railStock,stockIntroDismissed;
-    bool ShowRail=>role=="S"&&IsStock&&railStock&&service==Service.Pick;
+    // Guided training keeps its deck through picking, returning and the final check.
+    bool ShowRail=>role=="S"&&IsStock&&railStock&&(service==Service.Pick||Guided);
     RectTransform instructorNote,readerNote;
     Vector3 stockEntryEye,stockEntryForward;
     void StockHintLayout(bool visible){
         if(!ShowRail)return;
-        actionStrip.rectTransform.anchoredPosition=new Vector2(383,visible?-498:-547);
-        legendStrip.rectTransform.anchoredPosition=new Vector2(181,-550);
-        subnote.rectTransform.anchoredPosition=new Vector2(191,-550);
+        float lift=Guided?-16:0;
+        actionStrip.rectTransform.anchoredPosition=new Vector2(383,(visible?-498:-547)+lift);
+        legendStrip.rectTransform.anchoredPosition=new Vector2(181,-550+lift);
+        subnote.rectTransform.anchoredPosition=new Vector2(191,-550+lift);
     }
     void UpdateStockIntro(){
         if(!instructorNote||!ShowRail)return;
@@ -75,7 +77,7 @@ public sealed partial class NursingLab {
             }
         }
         ui.Label(Renal?"今天的术式是肾部分切除术。":"今天的术式是前列腺癌根治术。",20,6,318,32,19,Ice,true,TextAnchor.MiddleLeft,b);
-        ui.Label("按清单取物，读签后放入推车。",20,37,318,31,17,White,false,TextAnchor.MiddleLeft,b);
+        ui.Label("点下方按钮取物，再点一次送到推车。",20,37,318,31,17,White,false,TextAnchor.MiddleLeft,b);
         readerNote=ui.Round(876,274,123,37,0x21535C,.91f).rectTransform;
         ui.Label("备物推车",0,0,123,37,17,White,true,Mid,readerNote);
         ui.Round(-53,18,53,2,Mint,.98f,readerNote);

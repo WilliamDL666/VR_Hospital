@@ -10,8 +10,8 @@ public sealed partial class NursingLab {
     string walkNotice;
     Spot walkFocus;
     bool dragSample;
-    bool HasWalkNote=>FloorWalking||walkNoticeUntil>Time.unscaledTime;
-    string WalkCaption=>FloorWalking?
+    bool HasWalkNote=>FloorWalking||walkNoticeUntil>Time.unscaledTime||pilot.Active;
+    string WalkCaption=>pilot.Active?GuideCaption:FloorWalking?
         "步行中   "+walkRemaining.ToString("0.0")+" 米     ·     WASD 接管":walkNotice;
     void CancelWalk(){
         FloorWalking=false;walkFocus=null;walkSpeed=walkRemaining=walkNoticeUntil=0;
