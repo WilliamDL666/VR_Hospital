@@ -27,5 +27,5 @@ float3 ripple9(float3 lp){
   return float3(sin(q.y+1.3*sin(q.z)),sin(q.z+1.7*sin(q.x)),sin(q.x+1.1*sin(q.y)));
 }
 // Light panels are stored brighter in the probe so polished parts can show them as highlights.
-float3 emit9(float3 c){return c*(1+2.1*_Probe9Capture);}
+float3 emit9(float3 c){return c*(1+.7*_Probe9Capture);}
 #endif

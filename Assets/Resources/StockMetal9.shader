@@ -66,12 +66,12 @@ Shader "Nursing/SupplySteel" {
      if(probeLive9()){
        // Brushed stainless shelving and painted parts against the reflection of the real room.
        float nv=saturate(dot(n,v));
-       float3 ns=normalize(n+ripple9(local)*.0038);
+       float3 ns=normalize(n+ripple9(local)*.001);
        float3 rs=reflect(-v,ns);
        float open=saturate(1.12-.62*i.ao)*saturate(1+1.6*dot(rs,n));
-       float3 f0=i.c*.80+.13;
-       steel=c*.13+probe9(world,rs,.31)*fresnel9(f0,nv,.31)*open+float3(1,.997,.96)*(brushed*1.6+sheen*.11);
-       paint=c*(1-fresnel9(float3(.045,.045,.045),nv,.4))+probe9(world,rs,.42)*fresnel9(float3(.045,.045,.045),nv,.42)*open+.045*sheen;
+       float3 f0=i.c*.52+.06;
+       steel=c*.5+probe9(world,rs,.5)*fresnel9(f0,nv,.5)*open+float3(1,.997,.96)*(brushed*1.6+sheen*.1);
+       paint=c*(1-fresnel9(float3(.04,.04,.04),nv,.52))+probe9(world,rs,.52)*fresnel9(float3(.04,.04,.04),nv,.52)*open+.045*sheen;
      }
      float3 color=lerp(paint,steel,alloy)*oc;
      float textile=saturate((i.c.b-i.c.r-.084)*6);

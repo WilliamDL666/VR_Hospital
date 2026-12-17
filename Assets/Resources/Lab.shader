@@ -152,22 +152,23 @@ Shader "Nursing/Porcelain" {
        // Neutral mid greys are bare or brushed metal. White, coloured and dark parts are paint, plastic or rubber.
        float metal=(shell||fabric>.5)?0:tone*lerp(.82,.7,polished);
        float darkGloss=grey*(1-smoothstep(.10,.26,energy));
-       float rough=lerp(lerp(.40,.17,polished),.29,metal);
-       rough=lerp(rough,.26,darkGloss*(1-metal));
-       if(shell)rough=.6;
+       float rough=lerp(lerp(.52,.34,polished),.48,metal);
+       rough=lerp(rough,.38,darkGloss*(1-metal));
+       if(shell)rough=.7;
        rough=lerp(rough,.96,fabric);
-       float3 ns=normalize(n+ripple9(i.lp.xyz)*((shell?0:.0042)*calm*(1-fabric)));
+       float3 ns=normalize(n+ripple9(i.lp.xyz)*((shell?0:.0012)*calm*(1-fabric)));
        float3 rs=reflect(-view,ns);
        float nv=saturate(dot(ns,view));
        // Lacquered housings keep their pale pearl finish under the clear coat.
        lit=lerp(lit,lit*.51+float3(.93,.986,1)*(.21+.13*(n.y*.5+.5)),polished*(1-metal));
-       float3 f0=lerp(float3(.045,.045,.045),col*.80+.13,metal);
+       // Satin, brushed metal: about half mirror, half surface colour.
+       float3 f0=lerp(float3(.04,.04,.04),col*.52+.06,metal);
        float3 F=fresnel9(f0,nv,rough);
        float3 env=probe9(wp,rs,rough);
        // Reflections fade inside creases and where the mirror direction dips below the surface.
        float open=saturate(1-occluded*(.9-.35*nv))*saturate(1+1.6*dot(rs,n));
        float3 mirror=env*F*open*(1-.9*fabric);
-       lit=lit*(1-.88*metal*open)*(1-F*(1-metal))+mirror;
+       lit=lit*(1-.5*metal*open)*(1-F*(1-metal))+mirror;
        // The key softbox stays as a small direct highlight; the panels themselves come from the probe.
        lit+=sheen*lerp(.42,.25,metal)+fabric*float3(.65,.83,.88)*fres*(.062+.185*gloss);
      }else{
@@ -196,15 +197,15 @@ Shader "Nursing/Porcelain" {
          // outermost texel across the floor when the player turns.
          float2 edge=smoothstep(0,.052,min(q,1-q));
          float weight=edge.x*edge.y*step(.001,proj.w);
-         float m=2.1+1.5*fres;
+         float m=2.6+1.3*fres;
          float3 reflected=tex2Dlod(_Floor9,float4(saturate(q),0,m)).rgb;
-         lit=lerp(lit,reflected,weight*(.105+.33*fres));
+         lit=lerp(lit,reflected,weight*(.092+.2*fres));
        }else if(probeLive9()){
          // Headset and low detail: the room probe stands in for the planar reflection.
          float f=1-saturate(dot(n,view));f*=f;
          lit=lerp(lit,probe9(wp,r,.30),.05+.30*f*f);
        }
-       lit+=float3(1,.984,.953)*panels*(.045+.13*fres);
+       lit+=float3(1,.984,.953)*panels*(.036+.085*fres);
        lit*=grounded9(wp.xz);
        lit*=.78+.22*smoothstep(.012,.69,wallDist);
      }

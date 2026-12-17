@@ -82,10 +82,10 @@ Shader "Nursing/Equipment face"
        if(probeLive9()){
            // Chrome trims and moulded housings mirror the actual room instead of a painted ceiling strip.
            float nv=saturate(dot(n,v));
-           float rough=lerp(lerp(.36,.2,1-smoothstep(.12,.3,peak)),.2,chrome);
-           float3 F=fresnel9(lerp(float3(.045,.045,.045),c*.8+.13,chrome),nv,rough);
-           float3 rs=reflect(-v,normalize(n+ripple9(i.local)*.003));
-           lit=lit*(1-.88*chrome)*(1-F*(1-chrome))+probe9(i.world,rs,rough)*F*saturate(1+1.6*dot(rs,n));
+           float rough=lerp(lerp(.5,.34,1-smoothstep(.12,.3,peak)),.36,chrome);
+           float3 F=fresnel9(lerp(float3(.04,.04,.04),c*.6+.08,chrome),nv,rough);
+           float3 rs=reflect(-v,normalize(n+ripple9(i.local)*.001));
+           lit=lit*(1-.55*chrome)*(1-F*(1-chrome))+probe9(i.world,rs,rough)*F*saturate(1+1.6*dot(rs,n));
            lit+=(glint(v,n,key)+glint(v,n,fill)*.81)*.45;
        }else{
        lit=lerp(lit,lit*(.69+.22*(r.y+.35))+ceiling(r)*.73+.112,chrome);
