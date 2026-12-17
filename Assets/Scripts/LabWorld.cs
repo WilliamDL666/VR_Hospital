@@ -43,6 +43,15 @@ public sealed partial class NursingLab {
         if(name=="entry")instructor=SpawnStaff("issue",V(1.187f,0,2.58f),180,1f);
         if(name=="stock")FitSterileShelves();
         RoomLight9(name);
+        if(probe){
+            // Reflections are projected onto the room shell, so furniture does not stretch the box.
+            var walls=shellMesh.GetComponentsInChildren<MeshRenderer>();
+            if(walls.Length>0){
+                var box=walls[0].bounds;
+                foreach(var wall in walls)box.Encapsulate(wall.bounds);
+                probe.Frame(box);
+            }else probe.Roam();
+        }
         if(name=="stock")instructor=SpawnStaff("trainer",V(-.479f,0,-1.15f),147,1.5f);
         if(or){
             instructor=SpawnStaff("doctor",V(2.125f,0,.86f),-128,1.72f);
@@ -59,6 +68,7 @@ public sealed partial class NursingLab {
     Transform bedView;int whichBed;
     void Rebuild(){
         ClearNode(ref stations);ClearNode(ref carried);
+        if(probe)probe.Refresh();
         targets.Clear();stations=Node("Actions",transform);inspection=null;
         dwellSeconds.Clear();pressedSpot=returnPoint=null;fixture=latchRotor=activeKnob=null;
         travel=false;recalling=false;CancelWalk();dragSample=false;

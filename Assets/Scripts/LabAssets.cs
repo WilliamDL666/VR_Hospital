@@ -80,6 +80,10 @@ public class LabAssets {
         foreach(string library in new[]{"ward","installation","daVinci","orDetails","people9","scopes9","vision9","stock9"}){
         var source=Resources.Load<TextAsset>(library);
         if(source==null){Debug.LogError("Missing model library "+library);continue;}
+        // Optional normals and occlusion baked in Blender by Tools/realism.py. Same vertex order as the library.
+        var shadeSource=Resources.Load<TextAsset>(library+"Shade");
+        var shade=shadeSource?new BinaryReader(new MemoryStream(shadeSource.bytes)):null;
+        if(shade!=null&&(shade.ReadInt32()!=0x39444853||shade.ReadInt32()<0))shade=null;
         using(var br=new BinaryReader(new MemoryStream(source.bytes))){
             var tex=new Texture2D[br.ReadInt32()];
             for(int i=0;i<tex.Length;i++){
@@ -90,6 +94,9 @@ public class LabAssets {
             for(int i=0;i<groups;i++){
                 var name=Encoding.UTF8.GetString(Buf(br));var parent=Node(name,prefabRoot);parts.Add(name,parent.gameObject);
                 int count=br.ReadInt32();
+                if(shade!=null&&(Encoding.UTF8.GetString(Buf(shade))!=name||shade.ReadInt32()!=count)){
+                    Debug.LogWarning("Baked shading does not match "+library+" at "+name+"; using authored normals.");shade=null;
+                }
                 for(int k=0;k<count;k++){
                     int tx=br.ReadInt32(),alpha=br.ReadInt32(),nv=br.ReadInt32();
                     var p=new Vector3[nv];var n=new Vector3[nv];var uv=new Vector2[nv];var c=new Color32[nv];
@@ -100,7 +107,22 @@ public class LabAssets {
                     }
                     int[] indices=new int[br.ReadInt32()];Buffer.BlockCopy(br.ReadBytes(indices.Length*4),0,indices,0,indices.Length*4);
                     var mesh=new Mesh{name=name,indexFormat=IndexFormat.UInt32};
+                    Vector2[] baked=null;
+                    if(shade!=null){
+                        if(shade.ReadInt32()!=nv)shade=null;
+                        else{
+                            // x holds the occluded share, so meshes without a bake read as fully open.
+                            baked=new Vector2[nv];
+                            for(int j=0;j<nv;j++){
+                                baked[j].x=1-shade.ReadByte()/255f;
+                                float ox=shade.ReadInt16()/32767f,oy=shade.ReadInt16()/32767f,oz=1-Mathf.Abs(ox)-Mathf.Abs(oy);
+                                if(oz<0){float fx=(1-Mathf.Abs(oy))*(ox<0?-1:1);oy=(1-Mathf.Abs(ox))*(oy<0?-1:1);ox=fx;}
+                                n[j]=new Vector3(ox,oy,oz).normalized;
+                            }
+                        }
+                    }
                     mesh.vertices=p;mesh.normals=n;mesh.uv=uv;mesh.colors32=c;mesh.triangles=indices;
+                    if(baked!=null)mesh.uv2=baked;
                     if(k==0&&(name=="wards"||name=="st9Room"))OperatingRoom.RegisterStorage(name,mesh);
                     if(Application.isPlaying)mesh.UploadMeshData(name!="posture"&&name!="rn9Reach"&&!Viewer.Arg("-export9"));
                     var go=Node(name+" surface",parent).gameObject;
@@ -124,6 +146,7 @@ public class LabAssets {
             Debug.Log("LAB assets = "+groups+" modules = "+course.modules.Length+" tasks = "+course.questions.Length);
         }
         Resources.UnloadAsset(source);
+        if(shadeSource)Resources.UnloadAsset(shadeSource);
         }
     }
 }

@@ -46,6 +46,8 @@ public static class OperatingRoom {
         view.vertices=SelectVisible(points);
         view.normals=SelectVisible(batch.normals);
         view.uv=SelectVisible(batch.uv);
+        var baked=batch.uv2;
+        if(baked!=null&&baked.Length==points.Length)view.uv2=SelectVisible(baked);
         view.colors32=SelectVisible(batch.colors32);
         view.SetTriangles(triangles,0,used,0,true);
         if(Application.isPlaying)view.UploadMeshData(!Viewer.Arg("-export9"));
