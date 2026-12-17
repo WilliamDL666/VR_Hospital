@@ -45,7 +45,7 @@ public sealed partial class NursingLab:MonoBehaviour {
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     static void Init(){if(UnityEngine.SceneManagement.SceneManager.GetActiveScene().name.StartsWith("Hospital"))return;new GameObject("Nursing Lab").AddComponent<NursingLab>();}
     IEnumerator Start(){
-        dry=Viewer.Arg("-labtest")||Viewer.Arg("-casetest");
+        dry=Viewer.Arg("-labtest")||Viewer.Arg("-casetest")||Viewer.Arg("-guidetest");
         player=new Viewer(transform);yield return player.Connect();yield return null;
         assets=new LabAssets(transform);player.Hands(assets);
         ui=new PanelUI(player);
@@ -63,6 +63,7 @@ public sealed partial class NursingLab:MonoBehaviour {
         else if(Viewer.Arg("-walkthrough"))StartCoroutine(TourCheck());
         else if(Viewer.Arg("-showcase"))StartCoroutine(ShowGameplay());
         else if(Viewer.Arg("-profilelab"))StartCoroutine(MeasureFrames());
+        else if(Viewer.Arg("-guidetest"))StartCoroutine(GuideCheckRun());
         else if(dry)StartCoroutine(CheckSession());
         else if(Viewer.Arg("-stockroom"))Begin("S","S01");
     }
@@ -100,7 +101,7 @@ public sealed partial class NursingLab:MonoBehaviour {
          player.vr?"左摇杆移动，右摇杆分段转向，扳机或握把操作，B 暂停。培训中按 A 到站。":
             "左键点地行走，WASD 接管，右键转向。点物品走近，再点或按 E 操作。G 辅助到站，R 转向。",
          "清单内滚轮翻页，选品后按 1 至 9 调数量。B 收起清单。按住右键可在实物观察中平移。",
-         "对准车左侧读签器，再放到编号对应的托盘。车盘从左到右为 A、B、C。",
+         "培训备物可点下方主按钮或按空格：先取物，再送到推车。手动时先读签，再放到对应托盘。",
          "退回时从对应车盘拿取，再送到原货位。中途撤销需要手动放回起点。",
          "选择核对，在读签器上清点。检查清单后再次操作读签器封车，无法撤回。",
          player.vr?"观察实物时左摇杆旋转、右摇杆上下缩放。考核没有辅助到站，结束后可复盘。":

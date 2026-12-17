@@ -36,6 +36,7 @@ public sealed partial class NursingLab {
     Vector3 Reader=>Trolley+V(-.461f,.284f,.261f);
     int[] tint={0x168D83,0x2E6C9D,0x8E6340};
     void ResetStock(){
+        GuideStop();
         stockIntroDismissed=false;
         compactStock=false;railStock=true;checkPage=0;ledger=null;packed=need=null;amount=1;selected=cartCount=0;service=Service.Pick;
         scanned=undoPending=reviewing=false;
@@ -46,6 +47,8 @@ public sealed partial class NursingLab {
         var items=Task.items;packed=new int[items.Length];need=new int[items.Length];
         ledger=new StockLedger(items,Limit);
         for(int i=0;i<need.Length;i++)need[i]=items[i].qty>0?items[i].qty:role=="C"?1+i%2:0;
+        if(Guided){int first=Difference();if(first>=0)selected=first;}
+        DefaultBatch();
         LogStep(Renal?(role=="S"?"肾部分切除术 · 未核定项不计数量分":"肾部分切除术 · 体位用品 11 类 17 件"):role=="S"?"四臂模拟任务 · 未核定项不计数量分":"体位用品 · 数量使用模拟参数");
     }
     int Difference(){for(int i=0;i<need.Length;i++)if(need[i]>0&&need[i]!=packed[i])return i;return -1;}
@@ -58,14 +61,22 @@ public sealed partial class NursingLab {
     void PickRow(int i,bool rail=false){
         if(carrying>=0){Pop("手中批次已锁定，先放下或送回原位",true);return;}
         if(service==Service.Check)service=Service.Pick;
-        stockIntroDismissed=true;railStock=rail;compactStock=rail;selected=i;amount=1;reviewing=false;Rebuild();
+        stockIntroDismissed=true;railStock=rail;compactStock=rail;selected=i;DefaultBatch();reviewing=false;Rebuild();
     }
     void PickMode(Service mode){
         if(carrying>=0){Pop("请先放下手中物品",true);return;}
         if(mode!=Service.Pick&&cartCount==0){Pop("推车为空，请先配物",true);return;}
-        if(mode!=Service.Pick)railStock=compactStock=false;
-        if(mode==Service.Return&&packed[selected]==0)selected=Array.FindIndex(packed,n=>n>0);
-        checkPage=0;reviewing=false;service=mode;amount=1;Rebuild();
+        bool deck=Guided&&railStock;
+        if(mode!=Service.Pick&&!deck)railStock=compactStock=false;
+        if(mode==Service.Return&&packed[selected]==0){
+            int over=deck?Enumerable.Range(0,need.Length).Where(k=>need[k]>0&&packed[k]>need[k]).DefaultIfEmpty(-1).First():-1;
+            selected=over>=0?over:Array.FindIndex(packed,n=>n>0);
+        }
+        if(deck&&mode==Service.Pick&&service!=Service.Pick){
+            int lack=Enumerable.Range(0,need.Length).Where(k=>need[k]>packed[k]).DefaultIfEmpty(-1).First();
+            if(lack>=0)selected=lack;
+        }
+        checkPage=0;reviewing=false;service=mode;DefaultBatch();Rebuild();
     }
     void ChangeBatch(int n){
         if(carrying>=0){Pop("手中物品已锁定，送回原位后可调整",true);return;}
@@ -75,7 +86,8 @@ public sealed partial class NursingLab {
         stockIntroDismissed=true;
         if(n>Capacity)Pop("数量上限 "+Capacity+StockUnit,true);
         if(batchValue)batchValue.text=amount.ToString();
-        guide.text=objective=PickHint;
+        guide.text=objective=Guided&&ShowRail?GuideHint:PickHint;
+        GuideFace();
     }
     void StockMismatch(string reason){
         LogFlag(reason,0);Pop(reason,true);
@@ -116,12 +128,15 @@ public sealed partial class NursingLab {
         amount=1;carrying=-1;service=Service.Pick;scanned=undoPending=false;
         if(!exam&&!undo){
             int diff=Difference();
-            if(diff<0){service=Service.Check;railStock=compactStock=false;}
+            bool deck=Guided&&railStock;
+            if(diff<0){service=Service.Check;if(!deck)railStock=compactStock=false;}
             else{
-                selected=need[i]>0&&packed[i]<need[i]?i:diff;
-                if(packed[selected]>need[selected]){service=Service.Return;railStock=compactStock=false;}
+                // Guided training stays on a row that was just overfilled, so the surplus can go straight back.
+                selected=need[i]>0&&(packed[i]<need[i]||deck&&packed[i]>need[i])?i:diff;
+                if(packed[selected]>need[selected]){service=Service.Return;if(!deck)railStock=compactStock=false;}
             }
         }
+        DefaultBatch();
         Rebuild();Pop(report);
     }
 
@@ -129,7 +144,7 @@ public sealed partial class NursingLab {
         if(carrying>=0||service!=Service.Check||ledger.Locked||cartCount==0){Pop("先配物并清空手中物品",true);return;}
         int i=Difference();
         if(i>=0&&(!exam||RenalSupplies)){
-            selected=i;amount=1;service=packed[i]>need[i]?Service.Return:Service.Pick;
+            selected=i;service=packed[i]>need[i]?Service.Return:Service.Pick;DefaultBatch();
             var reason=StockName+"  车内 "+packed[i]+" / 应备 "+need[i];
             reviewing=false;Rebuild();
             if(exam)Error("数量不符，未封车。请复核 "+Task.items[i].id);else StockMismatch(reason);
@@ -197,6 +212,7 @@ public sealed partial class NursingLab {
                 Add(items[k].id+" "+items[k].name,Bin(k),()=>TakeBatch(k),k==selected,.194f,2.02f);
             }
         }
+        if(Guided&&ShowRail)objective=service!=Service.Check?GuideHint:reviewing?"清点完成    点“确认封车”后清单锁定，封车后不可改动":"点“清点推车”走到读签器，清点车内物品";
         StockPanel(count,need.Count(n=>n>0));
     }
     Font trayFont;
@@ -223,6 +239,8 @@ public sealed partial class NursingLab {
         float t=.5f+.5f*Mathf.Sin(Time.unscaledTime*3);
         if(pressedSpot!=null&&Dist(pressedSpot.pos,Reader)<.065f&&dwellSeconds.TryGetValue(pressedSpot,out float duration))
             t=Mathf.Clamp01(holdTime/duration);
+        if(pilot.phase==GuidePhase.Dwell&&pilot.hold>0&&pilot.target!=null&&Dist(pilot.target.pos,Reader)<.065f)
+            t=Mathf.Clamp01(pilot.dwell/pilot.hold);
         readerLight.localPosition=Reader+V(0,.031f-.066f*t,-.050f);
     }
     void ReaderModel(){
@@ -290,7 +308,7 @@ public sealed partial class NursingLab {
         if(!IsStock||page!=Page.Work)return;
         if(LabInput.GetKeyDown(KeyCode.B)){FoldStock();return;}
         if(LabInput.GetKeyDown(KeyCode.I)){InspectStock();return;}
-        bool overStock=ShowRail?new Rect(19,602,878,106).Contains(ui.pointer):!compactStock&&StockRows.Contains(ui.pointer);
+        bool overStock=ShowRail?!Guided&&new Rect(19,602,878,106).Contains(ui.pointer):!compactStock&&StockRows.Contains(ui.pointer);
         if(overStock&&carrying<0&&page==Page.Work){
             float wheel=LabInput.mouseScrollDelta.y;
             if(Mathf.Abs(wheel)>.01f&&Time.unscaledTime>pagingUntil){
@@ -352,7 +370,7 @@ public sealed partial class NursingLab {
         if(ok)ui.Icon(Glyph.Check,226,12,17,here?Green:Mint,key);
     }
     void StockPanel(int count,int required){
-        if(ShowRail){StockRail(count,required);return;}
+        if(ShowRail){if(Guided)GuideDeck(count,required);else StockRail(count,required);return;}
         if(compactStock){
             var opener=ui.Tile(1043,86,212,50,FoldStock,Night,.94f);
             ui.Icon(Glyph.Cart,12,11,27,Mint,opener);
