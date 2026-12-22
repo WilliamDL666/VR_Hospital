@@ -44,4 +44,6 @@ python vr.py
 
 先运行 python build.py，再运行 npm install 和 npm test。默认使用 Windows Edge。其他平台设置 BROWSER_PATH 为 Chrome 或 Chromium 的可执行文件绝对路径，或运行 npx playwright-core install chromium。测试结果在 qa，截图在 qa/captures。WebXR 测试模拟左右手射线，无法代替真机验证。有本地视频且完成相应构建后再测 node qa/release.cjs、node qa/share.cjs 和 node qa/deployment.cjs。
 
+[本轮验收记录与对比图](docs/验收记录.md)
+
 [八件器械](docs/table-playing.jpg) · [剪刀工作端](docs/tool-8.jpg) · [读签拿放](docs/read-glove.jpg) · [逐臂套膜](docs/s1.jpg) · [模拟手柄面板](docs/xr-tools.jpg)
