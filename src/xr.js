@@ -2,6 +2,7 @@
 let xrPage=0,xrRoot=null,xrDesk,xrCtx,xrMap,xrFilm,xrWindow,xrPlane,xrWindowTex,xrPanelTex,xrDocument=null
 let xrRects=[],xrHands=[],xrStamp='',xrAlign=null,xrHoldAt=0,xrModal=false,xrPinned=false,xrIsFlying=false,xrFocus=null,xrMedia=null,xrClock='',xrPose=null,xrFrames=0,xrMini=false
 const XR_W=1200,XR_H=960
+let xrRecall=false,xrSpot=null,xrBlink=null,xrThrough=false
 const laserVR=()=>current===8&&S?.phase==='laser'&&!screen
 function xrInspect(){
  inspect.position.set(-.03,1.334,0)
@@ -10,6 +11,7 @@ function xrInspect(){
 }
 function xrCenter(isModal=xrModal){
  if(!xrDesk)return
+ if(!isModal&&xrSpot){xrDesk.position.copy(xrSpot.p);xrDesk.quaternion.copy(xrSpot.q);xrDesk.scale.setScalar(xrSpot.s);xrDesk.updateMatrixWorld(true);return}
  const view=V(0,0,-1).applyQuaternion(camera.quaternion);view.y=0
  if(view.length()<.12)view.set(0,0,-1)
  const yaw=Math.atan2(-view.x,-view.z)
@@ -20,6 +22,24 @@ function xrCenter(isModal=xrModal){
  xrDesk.rotation.set(-.047,rot,0,'YXZ')
  xrDesk.scale.setScalar(isModal?1.39:.856)
  xrDesk.updateMatrixWorld(true)
+}
+// The headset moves only when a new workplace starts, when the work is out of sight or reach, or on request.
+// Every such change is covered by a short fade. Answers, picks and view tabs leave the head alone.
+function xrStation(eye,aim){
+ const session=renderer.xr.getSession?.()||'sim',place=current+(bg.visible?' studio':' room'),recall=xrRecall
+ xrRecall=false
+ baseEye.copy(eye);camTarget.copy(aim)
+ if(!xrFrames||!S||recall||S.station!==place||S.stationIn!==session){
+  if(S){S.station=place;S.stationIn=session}
+  xrPlace(eye,aim);return
+ }
+ const head=camera.getWorldPosition(V()),want=eye.distanceTo(aim)
+ if(metric(head,eye)<.36&&Math.abs(head.y-eye.y)<.45)return
+ if(head.distanceTo(aim)>Math.max(1.25,want*1.55))xrPlace(eye,aim)
+}
+function xrFade(){
+ if(!xrBlink||headlessFast)return
+ xrBlink.material.opacity=1;xrBlink.visible=true
 }
 function xrPlace(eye,aim){
  xrPose={eye:eye.clone(),aim:aim.clone()}
@@ -36,7 +56,7 @@ function xrPlace(eye,aim){
   position.add(V(0,0,.29-flatDist).applyAxisAngle(V(0,1,0),yaw))
  }
  rig.position.copy(position).sub(camera.position.clone().applyQuaternion(rig.quaternion))
- rig.updateMatrixWorld(true);xrPinned=false;xrCenter()
+ rig.updateMatrixWorld(true);xrPinned=false;xrCenter();xrFade()
 }
 function xrSetMedia(source,rect){
  if(!source){
@@ -56,6 +76,108 @@ function xrSetMedia(source,rect){
 function xrPopupRect(o,r,w,h){
  o.visible=true;o.position.set((r[0]+r[2]/2-XR_W/2)/XR_W,(XR_H/2-r[1]-r[3]/2)/XR_W,.002)
  o.scale.set(w/XR_W,h/XR_W,1)
+}
+// An empty hand holds the panel like a clipboard. It stays where it is released, for every later level.
+function xrGrab(h){
+ xrDesk.visible=true
+ if(!xrPanelAt(h)){
+  // Not pointing at it: call the panel to this hand.
+  const q=h.hand.quaternion,at=V(0,0,-.72).applyQuaternion(q).add(h.hand.position)
+  xrDesk.position.copy(at);if(!screen)xrDesk.scale.setScalar(.62);xrFaceUser()
+ }
+ h.grab=h.hand.matrix.clone().compose(h.hand.position,h.hand.quaternion,V(1,1,1)).invert().multiply(xrDesk.matrix.clone().compose(xrDesk.position,xrDesk.quaternion,V(1,1,1)))
+ xrBuzz(h,.25,24)
+}
+function xrFaceUser(){
+ const d=camera.position.clone().sub(xrDesk.position)
+ xrDesk.rotation.set(-Math.atan2(d.y,Math.hypot(d.x,d.z)),Math.atan2(d.x,d.z),0,'YXZ');xrDesk.updateMatrixWorld(true)
+}
+function xrDragPanel(h){
+ if(!h.grab)return
+ const m=new T.Matrix4().compose(h.hand.position,h.hand.quaternion,V(1,1,1)).multiply(h.grab)
+ const p=V().setFromMatrixPosition(m),eye=camera.position,d=p.clone().sub(eye)
+ const y=h.source?.gamepad?.axes?.at(-1)||0;if(Math.abs(y)>.3)d.multiplyScalar(1+y*.012)
+ d.setLength(clamp(d.length(),.42,2.1));xrDesk.position.copy(eye).add(d);xrFaceUser()
+ if(Math.abs(y)>.3)h.grab.copy(new T.Matrix4().compose(h.hand.position,h.hand.quaternion,V(1,1,1)).invert().multiply(new T.Matrix4().compose(xrDesk.position,xrDesk.quaternion,V(1,1,1))))
+}
+function xrDrop(h){
+ if(!h.grab)return
+ h.grab=null
+ if(!screen)xrSpot={p:xrDesk.position.clone(),q:xrDesk.quaternion.clone(),s:xrDesk.scale.x}
+ xrBuzz(h,.16,16)
+}
+function xrPanelAt(h){
+ if(!xrDesk.visible)return null
+ h.hand.updateWorldMatrix(true,false);xrPlane.updateWorldMatrix(true,false)
+ h.ray.ray.origin.setFromMatrixPosition(h.hand.matrixWorld);h.ray.ray.direction.set(0,0,-1).transformDirection(h.hand.matrixWorld)
+ return h.ray.intersectObject(xrPlane)[0]||null
+}
+// The item leaves only from the hand that holds it. Work without a tracked item answers to either hand.
+function xrGripCommand(h){
+ const cmd=releaseCargo()
+ if(!cmd)return ''
+ const tracked=hand.visible&&xrHands.some(x=>x.hand===hand.parent)
+ return tracked&&hand.parent!==h.hand?'':cmd
+}
+function xrSqueeze(h){
+ if(!isXR()||motion)return
+ const cmd=xrGripCommand(h)
+ if(cmd){xrBuzz(h);doAction(cmd,{source:'xr',id:h.id});return}
+ xrGrab(h)
+}
+// Headset wording: controllers only.
+function xrWords(s){
+ return String(s||'').replace(/，?或按数字 ?1[–-]\d/g,'').replace(/[，。]?按 ?1[–-]8 ?选择，?回车确认/g,'').replace(/再?按 ?E ?键?/g,'扣扳机').replace(/按 ?F ?键?/g,'按握键').replace(/点击或拖动/g,'用扳机选取').replace(/拖动/g,'移动').replace(/(请?)(点选|点按|点击)/g,'$1用扳机选').replace(/鼠标/g,'射线').replace(/滚轮/g,'左摇杆').replace(/^[EFRC]　/,'').replace(/ [RC]$/,'').replace(/　?[↵⏎]/g,'').trim()
+}
+// Gloves follow both controllers. The one that holds a package closes on its corner.
+const xrMirror=q=>q.set(q.x,-q.y,-q.z,q.w)
+function xrGloveFor(h,left){
+ if(h.glove&&h.gloveLeft===left)return
+ if(h.glove)h.glove.removeFromParent()
+ const holder=group(h.hand),o=model(holder,'PlayerGlove');holder.name='VR 手套'
+ o.scale.x=left?1:-1;o.traverse(x=>{x.castShadow=x.receiveShadow=false;x.frustumCulled=false})
+ h.glove=holder;h.gloveLeft=left;h.fit=gloveSkin(o);h.bend=0
+}
+const xrRest=new T.Quaternion().setFromEuler(new T.Euler(-.22,PI,0,'YXZ')),xrGP=V(),xrGQ=new T.Quaternion(),xrIP=V(),xrIQ=new T.Quaternion()
+function xrUpdateGlove(h,dt){
+ xrGloveFor(h,h.source?.handedness==='left')
+ const left=h.gloveLeft,holding=hand.visible&&hand.parent===h.hand,size=.86,skin=h.fit.skin
+ const pull=h.source?.gamepad?.buttons?.[0]?.value||0,squeeze=h.source?.gamepad?.buttons?.[1]?.value||(h.grab?1:0)
+ let thumb=0
+ if(holding){
+  const item=hand.children[0],dims=item?.userData.size||[.13,.03,.09]
+  xrIP.copy(hand.position);xrIQ.copy(hand.quaternion)
+  if(left){xrIP.x*=-1;xrMirror(xrIQ)}
+  if(current===3||current===4){
+   xrGP.set(.033,-.029,.099+dims[2]*.093).applyQuaternion(xrIQ).add(xrIP);xrGQ.copy(xrIQ).multiply(gloveUp)
+  }else{pinchPose(xrIP,xrIQ,dims,hand.scale.x,size,xrGP,xrGQ);thumb=thumbFor(dims[1],size)}
+  if(left){xrGP.x*=-1;xrMirror(xrGQ)}
+ }else{xrGP.set(left?-.012:.012,-.022,.09);xrGQ.copy(xrRest)}
+ const k=headlessFast?1:1-Math.exp(-dt*18)
+ h.glove.position.lerp(xrGP,k);h.glove.quaternion.slerp(xrGQ,k);h.glove.scale.setScalar(size)
+ h.bend=mix(h.bend,holding?1:0,k)
+ const rod=holding&&(current===3||current===4)
+ h.fit.pose.touch.value=h.bend;h.fit.pose.thumb.value=mix(h.fit.pose.thumb.value,thumb,k)
+ morph(skin,'Point',holding?0:.8*(1-squeeze));morph(skin,'Relax',holding?0:.2)
+ morph(skin,'Grip',holding?rod?.62:.03:Math.max(squeeze*.9,.12+.16*pull));morph(skin,'Carry',holding?rod?.34:.16:0)
+}
+// A small name tag at the end of the ray: what is hit, and how far it still is.
+function xrTag(h,q){
+ const gap=q?.cmd&&!q.onBoard?reachGap(q.cmd):0
+ const text=q?.cmd&&!q.onBoard?xrWords(q.name||q.label)+(gap>0?'　还差 '+Math.max(.1,gap).toFixed(1)+' m':''):''
+ if(!text){h.tag.visible=false;return}
+ if(h.tagText!==text){
+  h.tagText=text
+  const c=h.tag.material.map.image,g=c.getContext('2d');g.clearRect(0,0,c.width,c.height)
+  g.font='600 40px "Microsoft YaHei","PingFang SC",sans-serif'
+  const w=Math.min(c.width-4,g.measureText(text).width+52),x=(c.width-w)/2
+  g.fillStyle=gap>0?'rgba(66,52,22,.93)':'rgba(10,46,54,.93)';g.beginPath();g.roundRect(x,4,w,72,18);g.fill()
+  g.fillStyle=gap>0?'#ffe0a3':'#e9fffb';g.textAlign='center';g.textBaseline='middle';g.fillText(text,c.width/2,42,w-30)
+  h.tag.material.map.needsUpdate=true
+ }
+ const d=q.d??1.5
+ h.tag.visible=true;h.tag.position.set(0,.045*clamp(d,.6,2.6),-d+.03);h.tag.scale.setScalar(clamp(d,.5,2.6))
+ h.tag.quaternion.copy(h.hand.quaternion).invert().multiply(camera.quaternion)
 }
 const vrBlank=()=>new T.MeshBasicMaterial({color:0xffffff,toneMapped:false,transparent:true,depthTest:false,depthWrite:false})
 function createXRBoard(){
@@ -78,17 +200,28 @@ function createXRBoard(){
   const line=add(hand,new T.Line(new T.BufferGeometry().setFromPoints([V(),V(0,0,-1)]),lineMat))
   line.renderOrder=930;line.visible=false
   const dot=new T.Mesh(new T.SphereGeometry(.0068,13,10),vrBlank());dot.renderOrder=931;hand.add(dot);dot.visible=false
-  const h={hand,id:'controller-'+j,source:null,line,dot,ray:new T.Raycaster(),step:false,clicked:null,dir:null}
+  const tagCanvas=document.createElement('canvas');tagCanvas.width=768;tagCanvas.height=80
+  const tag=add(hand,new T.Mesh(new T.PlaneGeometry(.384,.04),vrBlank()));tag.material.map=new T.CanvasTexture(tagCanvas);tag.material.map.colorSpace=T.SRGBColorSpace;tag.renderOrder=932;tag.visible=false
+  const h={hand,tag,grab:null,id:'controller-'+j,source:null,line,dot,ray:new T.Raycaster(),step:false,clicked:null,dir:null}
   xrHands.push(h)
   hand.addEventListener('connected',e=>{h.source=e.data})
-  hand.addEventListener('disconnected',()=>{xrRelease(h);h.source=null;line.visible=dot.visible=false})
+  hand.addEventListener('disconnected',()=>{xrDrop(h);xrRelease(h);h.source=null;line.visible=dot.visible=tag.visible=false})
   hand.addEventListener('selectstart',()=>{if(isXR())xrPress(h)})
   hand.addEventListener('selectend',()=>xrRelease(h))
-  hand.addEventListener('squeezestart',()=>{if(!isXR()||motion)return;const cmd=releaseCargo();if(cmd){xrBuzz(h);doAction(cmd,{source:'xr',id:h.id});return}xrPinned=!xrPinned;xrDesk.visible=true;xrCenter();drawXR()})
+  hand.addEventListener('squeezestart',()=>xrSqueeze(h))
+  hand.addEventListener('squeezeend',()=>xrDrop(h))
  }
+ xrBlink=add(camera,new T.Mesh(new T.PlaneGeometry(4,4),new T.MeshBasicMaterial({color:0x0b1d24,transparent:true,depthTest:false,depthWrite:false,toneMapped:false})),0,0,-.3)
+ xrBlink.renderOrder=999;xrBlink.visible=false;xrBlink.name='VR 转场淡入'
  xrRoot.visible=false
 }
 function xrPanelValues(){
+ const v=xrPanelRaw()
+ v.title=xrWords(v.title);v.lead=xrWords(v.lead);v.detail=xrWords(v.detail)
+ for(const e of [...v.list,...v.navbar]){e.label=xrWords(e.label);if(e.note)e.note=xrWords(e.note)}
+ return v
+}
+function xrPanelRaw(){
  const cur=screen||'lesson'
  const top=hud.querySelector('h2,h3')
  let title=screen==='cases'?'选择术式':screen==='levels'?C.name:screen?top?.textContent||'手术护理实训':roles[whichRole(current)]+'　·　'+stages[current]
@@ -105,7 +238,7 @@ function xrPanelValues(){
  if(screen==='cases')lead='手术护理实训'
  if(screen==='levels')lead=roles[0]+' '+scoreText(total(0))+'　　'+roles[1]+' '+scoreText(total(1))
  if(screen==='skip')lead='跳过「'+stages[current]+'」将记 0 分，可在选关页重试。'
- if(screen==='help'){lead='扳机拿取或操作，握键放回。空手握键移动面板。';detail='左摇杆移动，右摇杆转向。定位时一手按住使能，另一手按方向或推摇杆。'}
+ if(screen==='help'){lead='扳机拿取或操作，持物的手按握键放回。';detail='左摇杆移动，右摇杆转向。空手按住握键可抓着面板移动，松开即停。'}
  if(screen==='film'){lead=$('timeDisplay')?.textContent||'正在载入';title=recordings[videoKey]}
  if(screen==='reference')title=photoTitles[referenceKey]||'查看参考图'
  if(screen==='scores')lead=roles.map((v,k)=>v+' '+scoreText(total(k))+' / 100').join('　')
@@ -219,7 +352,7 @@ function drawXR(){
    if(xrPage>0)tile({cmd:'pageXR:-1',label:'上一页'},39,670,250,74,true)
    if(xrPage<pages-1)tile({cmd:'pageXR:1',label:'下一页'},906,670,250,74,true)
    label((xrPage+1)+' / '+pages,600,707,32,'#a1eddf',232,'center')
-  }else label(releaseCargo()?'扳机操作　·　握键放回':'扳机选择　·　握键切换面板位置',600,710,29,'#abc8d2',1070,'center',400)
+  }else label(releaseCargo()?'扳机操作　·　持物手按握键放回':'扳机选择　·　空手按住握键移动面板',600,710,29,'#abc8d2',1070,'center',400)
  }
  let num=navbar.length
  let r=num>5?2:1,c=Math.max(1,Math.ceil(num/r))
@@ -238,12 +371,19 @@ function xrPick(h){
  if(xrDesk.visible){
   xrPlane.updateWorldMatrix(true,false)
   const pt=ray.intersectObject(xrPlane)[0]
+  h.over=!!pt
   if(pt){
    const px=pt.uv.x*XR_W,py=(1-pt.uv.y)*XR_H
    const b=xrRects.find(v=>px>=v.x&&px<=v.x+v.w&&py>=v.y&&py<=v.y+v.h)
+   // Only its buttons catch the ray. Bare panel lets it through to the instruments behind,
+   // and anything held nearer than the panel is reached first.
+   const near=screen?null:matchesRay(ray),nd=near?.pt?near.pt.distanceTo(ray.ray.origin):Infinity
+   if(near&&(nd<pt.distance||!b)){h.through=nd>pt.distance;return {...near,d:nd}}
+   h.through=false
    return b?{...b,onBoard:true,d:pt.distance,pt:pt.point}:{d:pt.distance}
   }
- }
+ }else h.over=false
+ h.through=false
  const z=matchesRay(ray)
  if(z&&z.pt)z.d=z.pt.distanceTo(ray.ray.origin)
  return z
@@ -252,7 +392,7 @@ function xrBuzz(h,strength=.34,duration=42){
  try{h.source?.gamepad?.hapticActuators?.[0]?.pulse?.(strength,duration)?.catch?.(()=>{})}catch{}
 }
 function xrPress(h){
- if(motion||!h.hand.visible)return
+ if(motion||!h.hand.visible||h.grab)return
  const picked=xrPick(h)
  if(!picked?.cmd)return
  if(/^x:(pick|fromcart|take|remove|inspect|random)(:|$)/.test(picked.cmd))pickupHand=h.id
@@ -269,14 +409,14 @@ function xrRelease(h){
 }
 function xrAlignView(){
  const old=renderer.getRenderTarget(),active=renderer.xr.enabled,visible=xrRoot.visible,auto=renderer.shadowMap.autoUpdate,oldClear=renderer.shadowMap.needsUpdate
- xrRoot.visible=false;xrHands.forEach(h=>{h.line.visible=h.dot.visible=false})
+ xrRoot.visible=false;xrHands.forEach(h=>{h.line.visible=h.dot.visible=h.tag.visible=false})
  renderer.xr.enabled=false;renderer.shadowMap.autoUpdate=renderer.shadowMap.needsUpdate=false
  try{renderer.setRenderTarget(xrAlign);renderer.render(scene,alignCam)}
  finally{renderer.setRenderTarget(old);renderer.xr.enabled=active;xrRoot.visible=visible;renderer.shadowMap.autoUpdate=auto;renderer.shadowMap.needsUpdate=oldClear}
 }
 function xrMove(h,dt){
  const pad=h.source?.gamepad
- if(!pad||screen||motion||!S||S.done)return
+ if(!pad||h.grab||screen||motion||!S||S.done)return
  let ax=pad.axes
  if(ax.length<2)return
  const x=ax[ax.length-2]||0,y=ax[ax.length-1]||0
@@ -321,16 +461,19 @@ function xrTick(dt){
  }else xrFocus=null
  if(walkingStage()&&!pushing()&&xrFrames>3&&!screen)footSave()
  for(const h of xrHands){
-  if(!h.hand.visible||!h.source){h.line.visible=h.dot.visible=false;continue}
-  xrMove(h,dt)
+  if(!h.hand.visible||!h.source){h.line.visible=h.dot.visible=h.tag.visible=false;if(h.glove)h.glove.visible=false;continue}
+  xrMove(h,dt);xrDragPanel(h);xrUpdateGlove(h,dt);h.glove.visible=true
   const q=xrPick(h),dist=q?.d??2.65
   h.dot.position.z=-dist+.007;h.line.scale.z=dist;h.line.visible=true;h.dot.visible=!!q
   h.dot.scale.setScalar(clamp(dist,.81,2.4))
   h.dot.material.color.setHex(q?.cmd?0x63f5d6:0xaabdc7)
   h.line.material.color.setHex(q?.cmd?0x47eed6:0x9fb7bb)
   if(h.last!==q?.cmd&&q?.cmd)xrBuzz(h,.1,12)
-  h.last=q?.cmd
+  h.last=q?.cmd;xrTag(h,q)
  }
+ const through=!screen&&xrHands.some(h=>h.source&&h.through)
+ if(through!==xrThrough){xrThrough=through;xrPlane.material.opacity=through?.34:1}
+ if(xrBlink?.visible){const o=xrBlink.material.opacity-dt/.24;xrBlink.material.opacity=Math.max(0,o);xrBlink.visible=o>0}
 }
 let xrRequesting=false,canPresentVR=null
 function detectXR(){
@@ -349,7 +492,7 @@ async function startVR(){
   finishFlight();createXRBoard();xrFrames=0;xrPinned=false;xrStamp='';xrPose={eye:camera.position.clone(),aim:camTarget.clone()}
   xrRoot.visible=true;hot.hidden=true
   session.addEventListener('end',()=>{
-   xrRoot.visible=false;xrHands.forEach(h=>{xrRelease(h);h.dot.visible=h.line.visible=false})
+   xrRoot.visible=false;xrHands.forEach(h=>{xrDrop(h);xrRelease(h);h.dot.visible=h.line.visible=h.tag.visible=false});xrBlink.visible=false
    xrSetMedia(null);cancelHolding()
    rig.position.set(0,0,0);rig.rotation.set(0,0,0);rig.updateMatrixWorld(true)
    requestAnimationFrame(()=>{

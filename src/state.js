@@ -151,6 +151,7 @@ function doAction(command,ctx={}){
  if(screen||!S||S.done||motion)return
  clearTimeout(feedbackTimer);msg.className='';msg.textContent=''
  if(name==='pass')return skipItem()
+ if(isXR()&&(name==='wide'||name==='foot'&&verb==='focus'))xrRecall=true
  if(name==='wide'){if(walkingStage())faceNext(true);else roomView();return}
  if(name==='x')lesson.action(verb,arg,ctx)
 }

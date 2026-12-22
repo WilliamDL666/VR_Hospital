@@ -93,9 +93,9 @@ function panelHit(uv){
  if(S.modeId>=0&&y>=.924&&x<.275)return 'choose'
 }
 function choosePanel(uv){
- if(S.off||S.stop)return say(S.off?'请先打开电源':'请解除急停',true)
+ if(S.off||S.stop)return say(S.off?'屏幕已关闭，请再按一次电源键':'急停已按下，请再按一次解除',true)
  const key=panelHit(uv)
- if(!key)return say('请点按控制屏上的可选区域')
+ if(!key)return say('这里没有按键，请按屏幕上的蓝色选项')
  const [v,i]=key.split(':');driveStage.action(v,+i)
 }
 function setAim(){
@@ -172,17 +172,17 @@ const driveStage={
     else say(padNames6[i]);paintPad(S);return
    }
    if(v==='lcd')return choosePanel(ctx.uv)
-   if(S.off||S.stop)return say(S.off?'请先打开电源':'请解除急停',true)
+   if(S.off||S.stop)return say(S.off?'屏幕已关闭，请再按一次电源键':'急停已按下，请再按一次解除',true)
    if(v==='mode'){S.modeId=i;S.sideId=-1;S.fullPad=false;refresh(true);return}
    if(v==='side'){
-    if(S.modeId===4&&i===1)return say('此区域只有左右两侧')
+    if(S.modeId===4&&i===1)return say('肾区只能选患者左侧或右侧',true)
     S.sideId=i;refresh(false);return
    }
    if(v==='choose'){S.modeId=S.sideId=-1;refresh(false);return}
    if(v==='stow'){S.modeId=S.sideId=-1;armSet('stow');refresh(false);return}
-   if(v==='enable')return say('请先完成对接')
+   if(v==='enable')return say('先按 DEPLOY FOR DOCKING 完成对接',true)
    if(v==='deploy'){
-    if(S.modeId<0||S.sideId<0)return say('选择手术区域和入路后再对接')
+    if(S.modeId<0||S.sideId<0)return say(S.modeId<0?'先选手术区域，再按对接键':'先选患者入路，再按对接键',true)
     this.deploy(false);return
    }
   }

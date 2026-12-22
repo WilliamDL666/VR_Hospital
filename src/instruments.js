@@ -96,7 +96,7 @@ function draped(id,x0,x1,z0,z1,ho,m,fold){
  for(let i=0;i<a.count;i++){
  let x=x0+(x1-x0)*u.getX(i),z=z1-(z1-z0)*u.getY(i)
  let r=Math.max(0,Math.abs(x)-.397),q=Math.max(0,Math.abs(z-cx)-1.139),h=surface(x,z)+ho
- if(fold){h+=.018*Math.cos(z*22+x*13)*Math.sin(x*28)+.007*Math.sin(94*x+Math.sin(z*31)*1.3)+.004*Math.sin(x*56+z*9)+.003*Math.cos(43*z+7*x)+.004*Math.sin(19*x-18*z)+.002*Math.sin(93*z-34*x)+.015*Math.exp(-((Math.abs(z-cx)-.146)**2)*3900)+.009*Math.exp(-((Math.abs(x)-.201)**2)*3500)
+ if(fold){h+=.008*Math.cos(z*11+x*7)*Math.sin(x*17)+.0022*Math.sin(94*x+Math.sin(z*31)*1.3)+.0035*Math.sin(x*41+z*9)+.003*Math.cos(43*z+7*x)+.004*Math.sin(19*x-18*z)+.002*Math.sin(93*z-34*x)+.015*Math.exp(-((Math.abs(z-cx)-.146)**2)*3900)+.009*Math.exp(-((Math.abs(x)-.201)**2)*3500)
  if(Math.abs(x)<.23&&Math.abs(z-cx)<.21)h=Math.max(h,surface(x,z)+.005);h+=.073*Math.exp(-((z-1.285)**2)*16-x*x*7)-Math.hypot(r*1.50,q*1.32);x-=Math.sign(x)*r*.75;x+=Math.sign(x)*r*.053*Math.sin(z*31+7*x);z-=Math.sign(z-cx)*q*.66}
  a.setXYZ(i,x,h,z);u.setXY(i,x,z)
  }

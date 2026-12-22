@@ -31,7 +31,7 @@ function keyboardAct(){
  if(current===5&&S.mode==='bed'){
   const {k,tag}=poseDesc()
   if(tag!=='done')doAction(k>=0?'x:fromcart:'+k:'x:apply',us)
- }else if(current===0||current===1||current===2)say('先将鼠标移到要操作的实物上')
+ }else if(current===0||current===1||current===2)say('先指向要操作的实物，再按 E')
 }
 // What E would do right now, and how far the hovered object still is.
 function keyFires(h){

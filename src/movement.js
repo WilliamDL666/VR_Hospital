@@ -422,6 +422,6 @@ function pushPrompt(){
 }
 function poseLoadPoint(){
  let j=S.qty.slice(0,S.held).filter(Boolean).length
- return V((j%3-1)*.294,j<6?.837:.46,(Math.floor(j/3)%2-.5)*.208)
+ return V((j%3-1)*.294,j<6?.867:.379,(Math.floor(j/3)%2-.5)*.208)
 }
 

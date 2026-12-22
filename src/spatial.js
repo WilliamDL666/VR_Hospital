@@ -27,6 +27,7 @@ await Promise.all(Object.entries(window.localModels).map(async ([key,v])=>{
   if(/film|透明/i.test(n)){m.transparent=true;m.depthWrite=false;m.side=T.DoubleSide;o.castShadow=false;o.renderOrder=4}
   if(/indicator/i.test(n)){m.emissive.setHex(0x0bada2);m.emissiveIntensity=.8}
  })
+ if(!/Glove|Nurse|Doctor|Body|Manikin/i.test(key))fuse(obj)
 }))
 window.localModels=null;window.localSurfaces=null
 function model(parent,key,x=0,y=0,z=0,angle=0,size=1){

@@ -62,7 +62,7 @@ function showHover(h,x,y){
 }
 function adjustFov(v){viewFov=v;camera.fov=clamp(360/PI*Math.atan(Math.tan(v*PI/360)*Math.max(1,1.57/camera.aspect)),12,101);camera.updateProjectionMatrix()}
 function cameraAt(eye,target,fov){
- if(isXR()){viewFov=fov;xrPlace(eye,target);return}
+ if(isXR()){viewFov=fov;xrStation(eye,target);return}
  camera.position.copy(eye);camTarget.copy(target);lastDistance=eye.distanceTo(target);camera.lookAt(target);adjustFov(fov)
  camera.updateMatrixWorld();invalidate()
 }

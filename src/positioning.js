@@ -200,7 +200,7 @@ for(let i=0;i<12;i++){
  let x=(i%3-1)*.607,y=1.67-Math.floor(i/3)*.49
  let a=group(wardBoxes,x,y,0)
  const slot=zone(a,'体位用品',.571,.443,.567,0,.156,.019)
- cabinetFrames.push({a,slot});contact(a,0,.001,.016,.57,.58,.74)
+ cabinetFrames.push({a,slot})
 }
 barrier(cushionStand,1.896,.615)
 contact(cushionStand,0,.003,0,2.768,1.224,.71)
@@ -212,7 +212,7 @@ for(let k=0;k<2;k++){
   if(item.userData.size[1]<.099){
    const b=add(g,item.clone(),-.004,item.userData.size[1]+.002,-.007);b.rotation.y=.042
   }
-  add(g,item,0,.003,.028)
+  add(g,item,0,.003,.028);contact(g,0,.0015,.028,Math.min(.56,item.userData.size[0]*1.35+.04),Math.min(.55,item.userData.size[2]*1.35+.04),.6)
   const lab=sign(g,.564,.086,0,-.035,.317,name,'#195262',95)
  })
  cabinetPacks.push(all);all.visible=k===0
@@ -227,13 +227,13 @@ function refreshSupportCart(){
  bedBin.clear();bedTagHits.length=0
  for(let i=0,j=0;i<S.qty.length;i++){
   if(!S.qty[i]||S.taken[i]>=S.qty[i]&&S.mode==='bed')continue
-  const level=j>=6?.46:.837,x=(j%3-1)*.294,z=(Math.floor(j/3)%2-.5)*.208
+  const level=j>=6?.379:.867,x=(j%3-1)*.294,z=(Math.floor(j/3)%2-.5)*.208
   const item=normalizeItem(stockModels[poseKeys[op][i]],.252,.135,.183)
   const a=group(bedBin,x,level,z)
   a.add(item)
   if(S.qty[i]-S.taken[i]>1&&item.userData.size[1]<.106)add(a,item.clone(),0,item.userData.size[1],0)
   let pick=zone(a,S.poseData[i][0],.28,.168,.192,0,.086,0);bedTagHits.push([i,pick])
-  contact(a,0,.001,0,.314,.221,.53);j++
+  contact(a,0,.002,0,.314,.221,.4);j++
  }
 }
 function poseDesc(){
@@ -336,7 +336,7 @@ const positionStage={
      if(k<0||S.held>=0)return
      const take=bedTagHits.find(a=>a[0]===i)
      if(!canReach(take?.[1]||bedTop,1.21,'推车用品'))return
-    if(k!==i){say('请取出'+S.poseData[k][0],true);return}
+    if(k!==i){say('当前步骤用'+S.poseData[k][0]+'，请改取这件',true);return}
      S.held=i;S.stoop=false;refreshCarry();return
    }
    if(v==='apply'&&tag!=='done'&&(k<0||S.held===k)&&canReach(poseZones[tag],1.25,'床旁操作点'))this.perform()
