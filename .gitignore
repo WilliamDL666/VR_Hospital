@@ -1,0 +1,16 @@
+node_modules/
+__pycache__/
+outputs/
+dev/*
+!dev/models/
+!dev/graphics.js
+!dev/indices.json
+*.mp4
+*.mov
+*.zip
+*.docx
+*.xlsx
+*.log
+*.env
+qa/*
+!qa/*.cjs

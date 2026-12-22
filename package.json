@@ -1,0 +1,11 @@
+{
+  "name": "hospital-webxr-training",
+  "private": true,
+  "version": "0.30.0",
+  "devDependencies": {
+    "playwright-core": "1.55.0"
+  },
+  "scripts": {
+    "test": "node qa/e2e.cjs && node qa/negative.cjs && node qa/inputs.cjs && node qa/xr.cjs"
+  }
+}

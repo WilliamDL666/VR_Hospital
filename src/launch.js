@@ -1,0 +1,16 @@
+function walkBlocked(p,from=camera.position){
+ const objects=travelBlocks[supplyRoom.visible?'supply':'or']
+ const inside=(pt,o)=>Math.abs(pt.x-o.p.x)<o.w*.5+o.margin&&Math.abs(pt.z-o.p.z)<o.l*.5+o.margin
+ return objects.some(o=>{
+  for(let n=o.o;n;n=n.parent)if(!n.visible)return false
+  return inside(p,o)&&!inside(from,o)
+ })
+}
+const chapters=[supplyStage,identifyStage,filmStage,assemblyStage,cooperateStage,positionStage,armsStage,cablesStage,driveStage]
+stockFor(0);titleScene();renderScope();onWinSize();renderUI();configureDetail(scene);scene.updateMatrixWorld();distanceDetail(true);renderer.render(scene,camera);$('load').hidden=true
+renderer.setAnimationLoop(tick)
+if(qaMode)window.qa={profile:()=>[current,Math.round(renderer.info.render.triangles/1000),renderer.info.render.calls,screen],
+ state:()=>S,op:()=>op,choose,enter,doAction,fast:v=>headlessFast=v,sound:v=>talk=v,
+ eval:s=>eval(s),frame:()=>{finishFlight();finishMotion();finishFlight();renderer.render(scene,camera);layoutPins()},
+ targets:()=>zones.map(z=>{const v=world(z.obj).project(camera);return [z.cmd,Math.round((1+v.x)*.5*innerWidth),Math.round((1-v.y)*.5*innerHeight)]})}
+
