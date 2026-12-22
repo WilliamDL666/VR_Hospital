@@ -78,7 +78,6 @@ function stockFor(k){
  t.boardFace=printed(board,.189,.24,0,.15,.018,(g,w,h)=>{
   g.fillStyle='#fafcfc';g.fillRect(0,0,w,h);g.fillStyle='#096969';g.fillRect(0,44,w,147);lettersAt(g,'任务清单',w/2,116,84)
   lettersAt(g,course[k].name,w*.5,256,57,'#1d4b59')
-  for(let i=0;i<6;i++){g.fillStyle='#84a6b3';g.fillRect(35,349+i*94,41,41);g.fillStyle='#becdd3';g.fillRect(110,359+i*94,w-149,17)}
  })
  const backPage=add(board,t.boardFace.clone(),0,.15,-.013);backPage.rotation.y=PI
  t.boardHit=zone(board,'任务清单',.243,.278,.047,0,.15,.014)
@@ -124,47 +123,80 @@ function stockGrade(b){
  })
  return {type,qty,miss,extra,unread,score:(type+qty)*10/n}
 }
+// The clipboard on the cart mirrors the list: target, placed, read and what is still open.
+function updateBoard(){
+ const need=S.goods.reduce((a,g)=>a+g.qty,0),put=sumArray(S.cart),read=sumArray(S.scanned)
+ updatePrint(stock.boardFace,(g,w,h)=>{
+  g.fillStyle='#f4f6f4';g.fillRect(0,0,w,h);g.fillStyle='#096969';g.fillRect(0,44,w,147);lettersAt(g,'任务清单',w/2,116,84)
+  lettersAt(g,C.name,w*.5,250,54,'#1d4b59')
+  const gap=stockGap()
+  ;[['目标',need],['已放',put],['已读签',read],['缺少',gap.miss],['多放',gap.extra]].forEach(([t,n],i)=>{
+   const y=350+i*114;g.fillStyle='#d3dddf';g.fillRect(40,y+52,w-80,3)
+   lettersAt(g,t,52,y,58,'#35525d','left');lettersAt(g,n+' 件',w-52,y,62,i>2&&n?'#a3541a':'#0b5f5c','right')
+  })
+ })
+}
+function stockGap(){
+ let miss=0,extra=0
+ S.goods.forEach((g,i)=>{const d=S.cart[i]-g.qty;if(d<0)miss-=d;else extra+=d})
+ return {miss,extra}
+}
 function drawCart(){
- const t=stock;updateReader()
+ const t=stock;updateReader();updateBoard()
  t.samples.forEach((sample,i)=>{if(sample)sample.visible=i!==S.held})
  t.load.clear()
- let j=0
  S.cart.forEach((q,i)=>{
-  if(!q)return
+  if(!q){delete S.spot[i];return}
+  const j=cartSpot(i)
   const {x,y,z}=loadSlot(j)
-  let o=group(t.load,x,y,z);let m=t.makeItem(i),[w,h,d]=m.userData.size
+  let o=group(t.load,x,y,z);o.rotation.y=S.face[i]||0;let m=t.makeItem(i),[w,h,d]=m.userData.size
   let scale=Math.min(.174/w,.143/d,.064/h,1)
   for(let r=0;r<Math.min(q,4);r++){
    let pack=add(o,m.clone(),.0005*r,r*(h*scale+.002),0);pack.scale.setScalar(scale)
   }
   const badge=sign(o,.042,.022,.054,Math.min(q,4)*(h*scale+.002)+.001,.028,'×'+q,S.scanned[i]===q?'#0b675f':'#945121',194)
   badge.rotation.x=-PI/2
-  contact(o,0,.0005,0,.213,.165,.52);j++
+  contact(o,0,.0005,0,.213,.165,.52)
  })
 }
 function batchControl(){
  return '<div class="count">'+btn('x:minus','−','minor','aria-label="减少一件"')+'<b>'+S.batch+'</b>'+btn('x:plus','+','minor','aria-label="增加一件"')+'</div>'
 }
 function stockCamera(){faceNext()}
+// A package keeps the place where it was put. The middle of the deck fills first.
+function cartSpot(i){
+ if(S.spot[i]===undefined){let j=0;const used=Object.values(S.spot);while(used.includes(j))j++;S.spot[i]=j}
+ return S.spot[i]
+}
 function loadSlot(j){
- return V(((j%6)-2.5)*.185,j>=18?.279:.905,(Math.floor(j/6)%3-1)*.154+.06)
+ return V(([2,3,1,4,0,5][j%6]-2.5)*.185,j>=18?.281:.905,(Math.floor(j/6)%3-1)*.152+(j>=18?0:.1))
 }
 function briefStock(){
  const cars=sumArray(S.cart),kinds=S.cart.filter(Boolean).length
- return '<span class="statusline">推车 <strong>'+kinds+'</strong> 种　'+cars+' 件</span>'
+ return '<span class="statusline">推车 <strong>'+kinds+'</strong> / '+S.goods.length+' 种　<strong>'+cars+'</strong> / '+S.goods.reduce((a,g)=>a+g.qty,0)+' 件</span>'
 }
 function stockList(review=false){
  const rows=c=>S.goods.map((a,i)=>{
   if(a.cabId!==c)return ''
-  const q=S.cart[i],unread=q-S.scanned[i]
-  const label=review?'<span class="num">'+q+' / '+a.qty+'</span>':q?'<span class="num">'+q+' 件</span>':''
-  return '<div class="stockrow '+(review?(unread||q!==a.qty?'need':'ok'):q?'ok':'')+'">'+(review?'<span class="slot">'+a.slot+'</span><span class="name">'+a.name+'</span>':btn('locate:slot:'+i,'<small>'+a.slot+'</small> '+a.name,'stockname'))+label+(unread?'<small class="amber">漏读 '+unread+'</small>':'')+(q&&!review?btn('returnCart:'+i,'退回','linkbtn'):'')+'</div>'
+  const q=S.cart[i],read=S.scanned[i],d=q-a.qty
+  const gap=d<0?'<b class="amber">少 '+-d+'</b>':d>0?'<b class="amber">多 '+d+'</b>':read<q?'<b class="amber">漏读 '+(q-read)+'</b>':'<b class="fit">齐</b>'
+  return '<div class="stockrow '+(d||read!==q?q||review?'need':'':'ok')+'">'+(review?'<span class="slot">'+a.slot+'</span><span class="name">'+a.name+'</span>':btn('locate:slot:'+i,'<small>'+a.slot+'</small> '+a.name,'stockname'))+'<span class="qty">'+a.qty+'</span><span class="qty">'+q+'</span><span class="qty'+(read<q?' amber':'')+'">'+read+'</span><span class="qty gap">'+gap+'</span>'+(review?'':'<span class="act">'+(q?btn('returnCart:'+i,'退回','linkbtn','aria-label="退回 '+a.name+'"'):'')+'</span>')+'</div>'
  }).join('')
- return '<div class="stockcols">'+cabNames.map((name,c)=>'<div><h4>'+name+'</h4>'+rows(c)+'</div>').join('')+'</div>'
+ const head=c=>{
+  let need=0,put=0;S.goods.forEach((a,i)=>{if(a.cabId===c){need+=a.qty;put+=S.cart[i]}})
+  return '<summary><b>'+cabNames[c]+'</b><small>'+put+' / '+need+' 件</small></summary><div class="stockrow head"><span class="name">货位 · 名称</span><span class="qty">目标</span><span class="qty">已放</span><span class="qty">已读</span><span class="qty gap">差额</span>'+(review?'':'<span class="act"></span>')+'</div>'
+ }
+ return '<div class="stockcols">'+cabNames.map((name,c)=>'<details open>'+head(c)+rows(c)+'</details>').join('')+'</div>'
 }
 const supplyStage={
- init(){S.goods=goodsFor(op);S.cart=S.goods.map(()=>0);S.scanned=[...S.cart];S.batch=1;S.read=false;S.view='all';S.focus=-1},
- prompt(){return S.held>=0?(S.read?'已读签，将物品放上推车':'带着物品走到推车旁，核对数量并读签'):S.view==='cart'?'核对车上物品和数量':isXR()?'走近货架，指向物品按扳机拿取':'走近货架，指向物品按 E 拿取'},
+ init(){S.goods=goodsFor(op);S.cart=S.goods.map(()=>0);S.scanned=[...S.cart];S.face=[];S.spot={};S.batch=1;S.read=false;S.view='all';S.focus=-1},
+ prompt(){
+  if(S.held>=0){
+   const near=S.read?distanceTo(nearCart())<=.952:distanceTo(world(stock.reader))<=1.13
+   return S.read?(near?'把物品放到推车台面':'已读签，走到推车旁放下'):near?'核对数量，把标签对准读签器':'带物品走到推车左侧读签'
+  }
+  return S.view==='cart'?'核对车上物品和数量':'走近货柜，指向物品'+(isXR()?'扣扳机':'按 E ')+'拿取'
+ },
  voice(){return !S.events.length&&S.held<0?'今天的术式是达芬奇机器人辅助下'+C.name+'。请选择手术所需用品。':this.prompt()},
  show(reframe){
   const t=stock
@@ -176,8 +208,8 @@ const supplyStage={
    hit(t.cartHit,'x:check','核对已放物品')
   }else{
    const pp=t.makeItem(S.held);carryItem(pp,.139)
-   hit(t.readerHit,'x:scan','读签 '+S.goods[S.held].name,{priority:.2})
-   hit(t.cartHit,'x:place','放入推车')
+   if(!S.read)hit(t.readerHit,'x:scan','读签 '+S.goods[S.held].name,{priority:.2})
+   hit(t.cartHit,'x:place',S.read?'放入推车':'未读签，直接放入')
    if(!S.read)pin(()=>world(t.reader,0,.477,0),'读签','x:scan','active')
    else pin(()=>world(t.cart,.169,.993,.119),'放入推车','x:place','active')
   }
@@ -189,42 +221,52 @@ const supplyStage={
    if(!S.cart[i])return
    let q=S.cart[i];S.cart[i]=S.scanned[i]=0
    addEvent('退回 '+S.goods[i].name,0,'整批退回 '+q+' 件')
-   drawCart();renderUI();invalidate();say('已退回原货位');return
+   drawCart();renderUI();invalidate();say(S.goods[i].name+' × '+q+' 已退回 '+S.goods[i].slot);return
   }
   if(v==='pick'){
    if(S.held>=0||!S.goods[i]||!reachShelf(i))return
    yieldWay(instructor)
    S.stoop=false
    S.lastView=['surg','robot'].includes(S.view)?S.view:'all'
-   S.held=i;S.read=false;S.batch=1;S.view='cart';refreshCarry();return
+   S.held=i;S.read=false;S.batch=1;S.view='cart'
+   const from=stock.samples[i];from.updateWorldMatrix(true,false);const at=from.matrixWorld.clone()
+   refreshCarry(true,true,.36);carryFrom(at);tone(640);say('已拿起 '+S.goods[i].name);return
   }
   if(v==='plus'||v==='minus'){
    const val=clamp(S.batch+(v==='plus'?1:-1),1,12)
-   if(val!==S.batch){if(S.read)say('数量已更改，请重新读签',true);S.batch=val;S.read=false;refresh(false,false)}
+   if(val!==S.batch){const again=S.read;S.batch=val;S.read=false;refresh(false,false);if(again)say('数量已改为 '+val+' 件，请重新读签',true)}
    return
   }
-  if(v==='store'){S.held=-1;S.view=S.lastView||'all';S.read=false;refresh(true,false);say('已退回原货位');return}
+  if(v==='store'){
+   if(S.held<0)return
+   const idx=S.held,home=stock.samples[idx],name=S.goods[idx].name,close=distanceTo(home)<1.3
+   const end=()=>{S.held=-1;S.view=S.lastView||'all';S.focus=-1;S.read=false;refresh(false,false);say(name+' 已放回 '+S.goods[idx].slot)}
+   if(!close||isXR()){end();return}
+   placeHeld(home.parent,stock.makeItem(idx),home.position,home.rotation.x,380,end,home.scale.x);return
+  }
   if(v==='scan'&&S.held>=0){
    if(!canReach(stock.reader,1.13,'读签器'))return
-   if(S.read){say('此批已读签');return}
+   if(S.read){say('此批已读签，可放入推车');return}
    const dir=stock.cart.worldToLocal(standPoint()).z>-.235?1:-1
-   const obj=tinyClone(stock.makeItem(S.held))
-   placeHeld(stock.cart,obj,V(-.46,1.17,-.235+dir*.183),dir*1.118,445,()=>{
+   // The package stays the way the player holds it and is slid under the reader head.
+   const obj=tinyClone(stock.makeItem(S.held));obj.userData.keep=true
+   placeHeld(stock.cart,obj,V(-.46,1.105,-.235+dir*.2),new T.Euler(.22,dir>0?0:PI,0,'YXZ'),445,()=>{
     S.read=true;tone(930)
-    say(S.goods[S.held].name+' × '+S.batch+'　读签成功');refreshCarry(true,false)
+    obj.updateWorldMatrix(true,false);const at=obj.matrixWorld.clone()
+    refreshCarry(true,false);carryFrom(at,true);say(S.goods[S.held].name+' × '+S.batch+'　读签成功')
    },.76);return
   }
   if(v==='place'&&S.held>=0){
    if(!canReach(nearCart(),.952,'推车'))return
    const idx=S.held,q=S.batch,code=S.read,m=stock.makeItem(idx)
-   const pos=loadSlot(S.cart.slice(0,idx).filter(Boolean).length),[w,h,d]=m.userData.size
+   const pos=loadSlot(cartSpot(idx)),[w,h,d]=m.userData.size
    const scale=Math.min(.174/w,.143/d,.064/h,1)
-   if(pos.y<.65)pos.set(standPoint().x<0?-.69:.69,.621,0)
-   placeHeld(stock.cart,m,pos,0,402,()=>{
-    S.cart[idx]+=q;if(code)S.scanned[idx]+=q
+   const face=stock.cart.worldToLocal(standPoint()).z<0?PI:0
+   placeHeld(stock.cart,m,pos,new T.Euler(0,face,0),402,()=>{
+    S.face[idx]=face;S.cart[idx]+=q;if(code)S.scanned[idx]+=q
     addEvent(S.goods[idx].name+' × '+q,0,code?'读签后入车':'漏读签入车',code?'ok':'miss')
     S.held=-1;S.read=false;S.view=S.lastView||'all';S.focus=-1;S.step++
-    say(S.goods[idx].name+' × '+q+(code?'　已放入':'　未读签'),!code);refreshCarry(true,false)
+    tone(code?760:420);refreshCarry(false,false);say(S.goods[idx].name+' × '+q+(code?'　已放入推车':'　漏读签入车，可在清单中退回重读'),!code)
    },scale);return
   }
   if(v==='check'){screen='check';renderUI();return}
@@ -244,7 +286,7 @@ const supplyStage={
  },
  skip(){this.grade()},
  ui(){
-  if(S.held>=0)return dockBar('<div class="focusname"><small>手中物品</small><b>'+S.goods[S.held].name+'</b></div>'+batchControl()+btn('x:store',keyLabel('F','放回'))+(S.read?btn('x:place',keyLabel('E','放入推车'),'primary'):btn('x:scan',keyLabel('E','读签'),'primary')+btn('x:place','漏读放入','muted')))
+  if(S.held>=0)return dockBar('<div class="focusname"><small>目标 '+S.goods[S.held].qty+' 件　已放 '+S.cart[S.held]+' 件</small><b>'+S.goods[S.held].name+'</b></div>'+batchControl()+btn('x:store',keyLabel('F','放回'))+(S.read?btn('x:place',keyLabel('E','放入推车'),'primary'):btn('x:scan',keyLabel('E','读签'),'primary')+btn('x:place','漏读放入','muted')))
   return dockBar(btn('list',ico('list')+'任务清单')+segmented(['all','robot','surg','cart'],['两柜','机器人柜','手术柜','推车'],S.view)+briefStock()+btn('x:check','核对推车','primary'))
  }
 }

@@ -149,6 +149,7 @@ function doAction(command,ctx={}){
  if(name==='inventory'&&screen==='check'){screen='inventory';renderUI();return}
  if(name==='resetRole'&&screen==='scores'){for(const n of track(i))attempts[op][n]=newAttempt();choose(op);return}
  if(screen||!S||S.done||motion)return
+ clearTimeout(feedbackTimer);msg.className='';msg.textContent=''
  if(name==='pass')return skipItem()
  if(name==='wide'){if(walkingStage())faceNext(true);else roomView();return}
  if(name==='x')lesson.action(verb,arg,ctx)

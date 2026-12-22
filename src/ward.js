@@ -27,7 +27,7 @@ model(sterileAssist,'B11',.112,0,-.046,PI)
 const patientTeam=group(filmRoom);patientTeam.name='床侧协作'
 const surgeon=crew(patientTeam,'Doctor',-.915,.964,2.05,.46)
 const assistant=crew(patientTeam,'Nurse',-.946,-.39,1.17,.96)
-const instructor=crew(supplyRoom,'Nurse',-1.011,-.991,.41,.136)
+const instructor=crew(supplyRoom,'Nurse',1.19,-1.36,-1.29,.136)
 instructor.name='带教护士 · 物品读签'
 barrier(instructor,.524,.495)
 const coachZone=zone(instructor,'带教护士',.462,1.52,.38,0,.86,.053)
@@ -53,7 +53,7 @@ for(const [j,dist] of [[-1,1.393],[1,1.29]]){
 }
 const wallSupply=group(supplyRoom);wallSupply.name='两侧储物区'
 const spareSteel=steel22.clone()
-add(wallSupply,spareSteel,-3.247,0,-1.254);spareSteel.rotation.y=PI/2
+add(wallSupply,spareSteel,-1.12,0,3.36);spareSteel.rotation.y=PI;barrier(spareSteel,.97,.55)
 const labelsWall=group(wallSupply,3.521,0,.71);labelsWall.rotation.y=-PI/2
 fixedSign(labelsWall,0,2.499,0,'器 械 识 别 区',1.25,.175)
 fixedSign(supplyRoom,0,2.515,-3.60,'物 品 领 取 区',1.342,.18)

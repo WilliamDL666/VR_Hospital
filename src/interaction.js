@@ -7,7 +7,7 @@ let headlessFast=false,elapsed=0,lastDistance=1.2,viewFov=45,panPointer=null,foc
 const toastNode=document.createElement('div'),pointerNode=document.createElement('div')
 toastNode.id='tooltip';pointerNode.id='spot';hot.append(toastNode,pointerNode)
 function invalidate(n=2){paintFrames=Math.max(paintFrames,n)}
-function clearHint(){if(current===1&&hover)toolHover('');hint='';toastNode.className='';pointerNode.className='';hover=null;view.style.cursor=''}
+function clearHint(){for(const p of pins)p.dom.classList.remove('aimed');if(current===1&&hover)toolHover('');hint='';toastNode.className='';pointerNode.className='';hover=null;view.style.cursor=''}
 function clearTargets(){
  zones=[];pins.forEach(p=>p.dom.remove());pins=[];clearHint()
 }
@@ -53,9 +53,12 @@ function showHover(h,x,y){
  if(!h){clearHint();return}
  if(h.anatomy){clearHint();hover=h;view.style.cursor='pointer';return}
  if(current===1)toolHover(h.cmd)
- if(hover?.cmd!==h.cmd)invalidate();hover=h;hint=(/^x:(?:pick|inspect|fit|take|fromcart|apply|cover)(:|$)/.test(h.cmd)?'E　':'')+h.name
- toastNode.textContent=hint;toastNode.style.left=clamp(x+18,6,innerWidth-238)+'px';toastNode.style.top=clamp(y+18,5,innerHeight-54)+'px'
- toastNode.className='on';pointerNode.className='on';pointerNode.style.left=x+'px';pointerNode.style.top=y+'px';view.style.cursor=h.drag?'grab':'pointer'
+ if(hover?.cmd!==h.cmd)invalidate();hover=h
+ const gap=reachGap(h.cmd),tagged=pins.find(p=>p.dom.dataset.do===h.cmd&&!p.dom.hidden)
+ for(const p of pins)p.dom.classList.toggle('aimed',p===tagged)
+ hint=gap>0?h.name+'　还差 '+Math.max(.1,gap).toFixed(1)+' m':(keyFires(h)?'E　':'')+h.name
+ toastNode.textContent=hint;toastNode.style.left=clamp(x+18,6,innerWidth-238)+'px';toastNode.style.top=clamp(y-46,5,innerHeight-54)+'px'
+ toastNode.className=tagged&&!(gap>0)?'':gap>0?'on far':'on';pointerNode.className=gap>0?'on far':'on';pointerNode.style.left=x+'px';pointerNode.style.top=y+'px';view.style.cursor=h.drag?'grab':'pointer'
 }
 function adjustFov(v){viewFov=v;camera.fov=clamp(360/PI*Math.atan(Math.tan(v*PI/360)*Math.max(1,1.57/camera.aspect)),12,101);camera.updateProjectionMatrix()}
 function cameraAt(eye,target,fov){
@@ -73,6 +76,15 @@ function fly(eye,aim,fov=44,jump=false){
   flight={start,span:clamp(200+d*110,210,366),from:camera.position.clone(),at:camTarget.clone(),to:eye,aim,a:viewFov,b:fov}
  }
  if(S)S.previousChapter=current
+}
+// Feet stay put, the head turns through the shortest arc. Any look or step input cancels it.
+function turnTo(eye,aim,wait=0){
+ if(isXR()||headlessFast||screen||!lastFrame||S?.previousChapter!==current||camera.position.distanceTo(eye)>.012||matchMedia('(prefers-reduced-motion: reduce)').matches)return false
+ const dir=v=>{const d=v.clone().sub(eye);return [Math.atan2(d.x,d.z),Math.atan2(d.y,Math.hypot(d.x,d.z)),d.length()]}
+ const a=dir(eye.clone().add(camera.getWorldDirection(V()))),b=dir(aim),yaw=Math.atan2(Math.sin(b[0]-a[0]),Math.cos(b[0]-a[0]))
+ baseEye.copy(eye)
+ flight={turn:[a[0],a[1],yaw,b[1]-a[1],b[2]],start:performance.now()+wait*1000,span:clamp(260+Math.hypot(yaw,b[1]-a[1])*270,280,900),to:eye.clone(),aim:aim.clone(),a:viewFov,b:64}
+ return true
 }
 function finishFlight(){if(flight){cameraAt(flight.to,flight.aim,flight.b);flight=null}}
 function animate(ms,update,end){
@@ -221,6 +233,10 @@ function tick(t){
  if(flight){
   const a=flight,k=sm((now-a.start)/a.span)
   if(k>=1)finishFlight()
+  else if(a.turn){
+   const [y,p,dy,dp,len]=a.turn,yaw=y+dy*k,pit=p+dp*k
+   cameraAt(a.to,a.to.clone().add(V(Math.sin(yaw)*Math.cos(pit),Math.sin(pit),Math.cos(yaw)*Math.cos(pit)).multiplyScalar(len)),mix(a.a,a.b,k))
+  }
   else cameraAt(a.from.clone().lerp(a.to,k),a.at.clone().lerp(a.aim,k),mix(a.a,a.b,k))
  }
  if(motion){

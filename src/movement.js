@@ -18,14 +18,14 @@ function localStep(d){
 }
 function footInit(){
  if(S.foot)return
- S.foot=current===0?V(1.148,eyeLevel,.617):current===5?V(-2.529,eyeLevel,-1.39):V(-3.452,eyeLevel,-.887)
+ S.foot=current===0?V(-2.36,eyeLevel,-.36):current===5?V(-2.529,eyeLevel,-1.39):V(-3.452,eyeLevel,-.887)
 }
 function footSave(){
  if(!S||!walkingStage()||pushing())return
  if(!S.foot)return
  S.foot.copy(standPoint());S.foot.y=eyeLevel
 }
-function watchFromHere(point,reframe=false){
+function watchFromHere(point,reframe=false,wait=0){
  footInit()
  if(isXR()&&xrFrames&&S.placedXR===renderer.xr.getSession()&&!reframe)return
  let eye=S.foot.clone()
@@ -38,7 +38,7 @@ function watchFromHere(point,reframe=false){
  }
  if(!isXR()&&S.stoop)eye.y=.923
  if(!isXR()&&metric(eye,d)<1.37&&d.y>.5&&d.y<1.6)d.y-=.028
- fly(eye,d,64,true)
+ if(!turnTo(eye,d,wait))fly(eye,d,64,true)
 }
 function nearCart(){
  const v=stock.cart.worldToLocal(standPoint())
@@ -51,7 +51,7 @@ function navGoal(){
   if(S.held>=0)return S.read?{p:world(stock.cart,.103,.94,.024),name:'推车',reach:1.16}:{p:world(stock.reader,0,.302,0),name:'读签器',reach:1.13}
   if(S.view==='focus'&&S.focus>=0)return {p:world(stock.hitSlots[S.focus],0,0,.19),name:S.goods[S.focus].slot+' '+S.goods[S.focus].name,reach:1.16}
   if(S.view==='cart')return {p:world(stock.cart,0,1,0),name:'推车',reach:1.16}
-  const x=S.view==='surg'?.608:S.view==='robot'?-1.68:0
+  const x=S.view==='surg'?.608:S.view==='robot'?-1.68:-.3
   return {p:world(stock.rack,x,1.104,.24),name:S.view==='surg'?cabNames[1]:S.view==='robot'?cabNames[0]:'用物柜',reach:1.16}
  }
  if(S.mode==='cabinet'&&!S.review&&S.held<0){
@@ -67,26 +67,26 @@ function navGoal(){
  }
  return {p:world(bedTop),name:'体位用品车',reach:1.18}
 }
-function faceNext(allowXR=false){
+function faceNext(allowXR=false,wait=0){
  if(pushing()){pushCamera();return}
- const a=navGoal();if(a)watchFromHere(a.p,allowXR)
+ const a=navGoal();if(a)watchFromHere(a.p,allowXR,wait)
 }
 function canReach(obj,dist,name){
  const d=distanceTo(obj)
  if(d<=dist+.0001)return true
- say('请走近'+name+'，还差 '+(d-dist).toFixed(1)+' 米',true)
+ say('离'+name+'还差 '+Math.max(.1,d-dist).toFixed(1)+' 米，请走近再操作',true);tone(330)
  return false
 }
 function reachShelf(i){
  const a=world(stock.hitSlots[i],0,0,.19)
  if(canReach(a,1.16,'货柜'))return true
- S.focus=i;S.view='focus';refresh(false,false);if(!isXR())faceNext();return false
+ S.focus=i;S.view='focus';const t=msg.textContent;refresh(false,false);say(t,true);return false
 }
 function reachBedItem(i){
  if(!cabinetFrames[i]||!S.poseData[i])return false
  const a=world(cabinetFrames[i].slot,0,0,.209)
  if(canReach(a,1.23,'体位垫柜'))return true
- S.cabFocus=i;refresh(false,false);if(!isXR())faceNext();return false
+ S.cabFocus=i;const t=msg.textContent;refresh(false,false);say(t,true);return false
 }
 function pressPad(cmd,ctx){
  if(!cmd.startsWith('mv:')){lesson?.press?.(cmd,ctx);return}
@@ -113,19 +113,22 @@ function showMetric(){
  let d=metric(a.p,pushing()?S.push.at:standPoint())
  let good=pushing()?bayReady():d<=a.reach
  if(current===0&&S.held>=0&&S.read){d=distanceTo(nearCart());good=d<=.952}
+ if(current===0&&S.held<0&&hover?.cmd.startsWith('x:pick:')){const i=+hover.cmd.slice(7);a.p=world(stock.hitSlots[i],0,0,.19);a.name=S.goods[i].slot+' '+S.goods[i].name;d=distanceTo(a.p);good=d<=1.16}
  const f=camera.getWorldDirection(V()),p=a.p.clone().sub(standPoint())
  const r=Math.atan2(-f.z*p.x+f.x*p.z,f.x*p.x+f.z*p.z)
  const arrow=['↑','↗','→','↘','↓','↙','←','↖'][(Math.round(r*4/PI)+8)%8]
  const text=pushing()?pushCaption():good?'可操作 · '+a.name:arrow+' '+a.name+'  '+d.toFixed(1)+' m'
  if(b.textContent!==text)b.textContent=text
  b.classList.toggle('inrange',good)
+ const task=hud.querySelector('.task span:last-child'),line=lesson.prompt()
+ if(task&&task.textContent!==line)task.textContent=line
 }
 function padHeld(key){return pressedKeys.has('Key'+key)||[...padActions.values()].includes(key)}
 function movementTick(dt){
  if(!walkingStage()||screen||motion)return false
  showMetric()
  if(isXR())return true
- const x=+padHeld('D')-padHeld('A'),z=+padHeld('S')-padHeld('W'),r=+padHeld('Q')-padHeld('E')
+ const x=+padHeld('D')-padHeld('A'),z=+padHeld('S')-padHeld('W'),r=pushing()?+padHeld('Q')-padHeld('E'):0
  if(pushing()){
   if(x||z||r)drivePush(x,z,r,dt)
   return true
@@ -162,8 +165,9 @@ function placeHeld(parent,obj,localTo,tilt,ms,done,finalScale=1){
  hideHeld();releaseHeldItem()
  heldTransit=add(parent,obj)
  const oldQ=hand.getWorldQuaternion(new T.Quaternion()).premultiply(parent.getWorldQuaternion(new T.Quaternion()).invert())
- const newQ=new T.Quaternion().setFromEuler(new T.Euler(tilt,0,0))
+ const newQ=new T.Quaternion().setFromEuler(tilt.isEuler?tilt:new T.Euler(tilt,0,0))
  animate(ms,t=>{
+  obj.userData.travel=t
   obj.position.copy(from).lerp(end,t);obj.position.y+=Math.sin(PI*t)*.079
   obj.quaternion.copy(oldQ).slerp(newQ,t)
   obj.scale.setScalar(mix(.628,finalScale,t))
@@ -171,11 +175,12 @@ function placeHeld(parent,obj,localTo,tilt,ms,done,finalScale=1){
 }
 function carryItem(obj,size=.165,angle=-.24){
  heldObject(obj,size,angle)
- if(!isXR()){hand.position.set(.122,-.121,-.386);hand.rotation.x=.885}
+ if(!isXR()){hand.position.set(.13,-.105,-.41);hand.rotation.set(1.02,-.1,.05)}
+ holdAnim=null
 }
-function refreshCarry(turn=true,speakStep=true){
+function refreshCarry(turn=true,speakStep=true,wait=0){
  refresh(false,speakStep)
- if(!isXR()&&turn)faceNext()
+ if(!isXR()&&turn)faceNext(false,wait)
 }
 const suspendedLights=suite.children.filter(o=>o.children.some(q=>q.name==='手术无影灯'))
 function lightsFree(visible){for(const lamps of suspendedLights)lamps.visible=visible}

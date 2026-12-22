@@ -77,7 +77,7 @@ function updatePersonnel(dt){
 // Actors back out of a working space as a unit with their skinned meshes and contact shadows.
 function crewDestination(root){
  const side=op===1?1:-1
- if(root===instructor)return [-2.32,.263,1.69]
+ if(root===instructor)return [2.62,-1.12,-1.32]
  if(root===surgeon)return [side*1.721,.911,-side*1.96]
  if(root===assistant)return [side*1.817,-.426,-side*1.26]
  if(root===turnDoctor)return [2.17,1.224,-1.94]

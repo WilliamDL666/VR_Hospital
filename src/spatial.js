@@ -74,10 +74,14 @@ function fixedSign(p,x,y,z,t,w=1.04,h=.16){
 }
 function makeShell(parent,w,d,ward){
  const shell=group(parent);shell.name=ward?'手术间围护与吊顶':'无菌物品间围护与吊顶'
- const floorM=mat(0xffffff,.46,.03)
- const texPVC=maps.map001.clone();texPVC.repeat.set(w/.92,d/.92);texPVC.needsUpdate=true
+ const floorM=mat(0xffffff,.58,0)
+ const texPVC=maps.map001.clone();texPVC.repeat.set(w/.78,d/.78);texPVC.needsUpdate=true
  floorM.map=texPVC;floorM.bumpMap=texPVC;floorM.bumpScale=.000072
- floorM.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\ndiffuseColor.rgb=mix(diffuseColor.rgb,vec3(.46,.65,.76),.52);')}
+ floorM.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <map_fragment>',`
+  // Two rotated samples hide the tile; chips stay a fine tonal grain instead of coloured confetti.
+  float g1=dot(texture2D(map,vMapUv).rgb,vec3(.3,.59,.11)),g2=dot(texture2D(map,mat2(.8,-.6,.6,.8)*vMapUv*1.73+.37).rgb,vec3(.3,.59,.11));
+  float grain=clamp((g1-.2)*1.15,-.1,.16)+clamp((g2-.2)*.8,-.08,.1);
+  diffuseColor.rgb=vec3(.29,.415,.51)*(1.+grain*1.2);`)}
  box(shell,w+.14,.056,d+.16,0,-.028,0,floorM).name='一体式浅蓝斑点地胶'
  const ceiling=mat(0xe4e6e4,.79,0);ceiling.emissive.setHex(0xc0d1cf);ceiling.emissiveIntensity=.32
  const wall=mat(ward?0xdde5e2:0xe0e5e3,.86,0);wall.map=wallFinish
@@ -85,7 +89,7 @@ function makeShell(parent,w,d,ward){
  for(let i=0;i<4;i++){
   const side=group(shell),L=i%2?d:w,depth=i%2?w/2:d/2;side.rotation.y=i*PI/2
   box(side,L+.105,3.2,.094,0,1.59,-depth-.047,wall).name='整体无接缝墙面'
-  const door=!ward&&i===2?{width:1.4,c:0,title:'洁 净 走 廊'}:ward&&i===0?{width:1.48,c:.13,title:'手 术 间'}:ward&&i===3?{width:.98,c:-2.72,title:'污 物 通 道'}:null
+  const door=!ward&&i===1?{width:1.4,c:1.02,title:'洁 净 走 廊'}:ward&&i===0?{width:1.48,c:.13,title:'手 术 间'}:ward&&i===3?{width:.98,c:-2.72,title:'污 物 通 道'}:null
   const panels=door?[[-L*.5,door.c-door.width/2-.045],[door.c+door.width/2+.045,L*.5]]:[[-L*.5,L*.5]]
   for(const [l,r] of panels)if(r-l>.05){
    let len=r-l,x=(l+r)*.5
@@ -125,7 +129,7 @@ function makeShell(parent,w,d,ward){
  for(let i of [-1,1])for(let j of [-1,1])for(let k of [0,1]){
   const x=i*(k?2.849:1.71),z=j*(k?.548:1.643)
   box(slats,.923,.034,.642,x,3.17,z,brushed,.009)
-  box(slats,.899,.009,.62,x,3.149,z,diffuser,.003)
+  box(slats,.899,.009,.62,x,3.149,z,diffuser)
  }
  for(let x of [-2.851,2.851])for(let z of [-2.735,2.735]){
   box(slats,.703,.043,.56,x,3.164,z,lightWall,.01)
@@ -136,6 +140,8 @@ function makeShell(parent,w,d,ward){
   box(slats,2.357,.071,2.26,0,3.146,0,lightWall,.021)
   for(let i of [-1,1])for(let j of [-1,1])box(slats,1.08,.008,1.013,i*.55,3.108,j*.52,mat(0xbdcdcf,.6,.36))
  }
+ // The key light sits above the ceiling. Ceiling parts must not throw slabs of shadow on the floor.
+ shell.traverse(o=>{o.castShadow=false})
  return shell
 }
 const lightWall=mat(0xdbe4e3,.52,.16)

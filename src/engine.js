@@ -134,7 +134,7 @@ const $=i=>document.getElementById(i), view=$('world'),hud=$('hud'),hot=$('hot')
 const renderer=new T.WebGLRenderer({canvas:view,antialias:true,powerPreference:'high-performance',alpha:false})
 renderer.setPixelRatio(Math.min(devicePixelRatio,1.45));renderer.setSize(innerWidth,innerHeight,false)
 renderer.xr.enabled=true;renderer.xr.setReferenceSpaceType('local-floor')
-renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap;renderer.shadowMap.autoUpdate=false
 const scene=new T.Scene(),camera=new T.PerspectiveCamera(47,innerWidth/innerHeight,.012,65),rig=new T.Group()
 scene.add(rig);rig.add(camera);scene.background=new T.Color(0xb5c4cb)
 const add=(p,m,x=0,y=0,z=0)=>{m.position.set(x,y,z);p.add(m);return m}, group=(p,...a)=>add(p,new T.Group(),...a)
@@ -161,10 +161,11 @@ const fill=add(scene,new T.DirectionalLight(0xd6eaff,.38),2.2,2,-4)
 function shadowAt(x){key.position.set(x-1.9,6.2,2.5);key.target.position.set(x,.22,-.6);renderer.shadowMap.needsUpdate=true}
 const wallFinish=tex(1024,384,(c,w,h)=>{
   const g=c.createLinearGradient(0,0,0,h)
-  for(let [k,v] of [[0,179],[.036,220],[.14,245],[.4,250],[.78,243],[.934,224],[1,157]])g.addColorStop(k,'rgb('+[v,v,Math.min(255,v+1)]+')')
+  for(let [k,v] of [[0,226],[.05,238],[.2,243],[.6,244],[.9,238],[1,222]])g.addColorStop(k,'rgb('+[v,v,Math.min(255,v+1)]+')')
   c.fillStyle=g;c.fillRect(0,0,w,h)
+  // Only a faint corner falloff. Panel edges are never drawn, so the wall reads as one sheet.
   let m=c.createLinearGradient(0,0,w,0)
-  for(let [k,v] of [[0,0],[.105,.18],[.17,0],[.83,0],[.895,.18],[1,0]])m.addColorStop(k,'rgba(41,56,63,'+v+')')
+  for(let [k,v] of [[0,.11],[.035,.045],[.09,0],[.91,0],[.965,.045],[1,.11]])m.addColorStop(k,'rgba(41,56,63,'+v+')')
   c.fillStyle=m;c.fillRect(0,0,w,h)
   let im=c.getImageData(0,0,w,h),r=4789
   for(let i=0;i<im.data.length;i+=4){r=r*16807%2147483647;const n=(r/2147483647-.5)*4;for(let j=0;j<3;j++)im.data[i+j]+=n}
