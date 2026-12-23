@@ -15,6 +15,7 @@ def run(args):
 web=out/'机器人手术护理实训-网站部署包.zip'
 pack=temp/'pcvr.data'
 run(['node','--check',str(source/'bridge.js')])
+run(['node','--check',str(source/'native.js')])
 with ZipFile(web) as player,ZipFile(pack,'w') as final:
     assert player.testzip() is None
     page=player.read('index.html').decode('utf-8')
@@ -22,8 +23,8 @@ with ZipFile(web) as player,ZipFile(pack,'w') as final:
     assert 'window.qa=' not in page and 'makeStaffEntrance' in page
     assert page.count('</main>')==1
     assert sum(f.endswith('.mp4') for f in player.namelist())==3
-    page=page.replace('机器人手术护理实训 · 网页版</title>', '手术护理实训 · PICO 串流</title><link rel="icon" href="data:,">')
-    page=page.replace('</main>','</main>\n'+read('lobby.html')+'\n<script>'+read('bridge.js')+'</script>\n',1)
+    page=page.replace('机器人手术护理实训 · 网页版</title>', '手术护理实训 · PICO 串流 35</title><link rel="icon" href="data:,">')
+    page=page.replace('</main>','</main>\n'+read('lobby.html')+'\n<script>'+read('native.js')+';\n'+read('bridge.js')+'</script>\n',1)
     final.writestr('index.html',page.encode('utf-8'),compress_type=ZIP_DEFLATED)
     for name in player.namelist():
         if name=='index.html':

@@ -10,6 +10,7 @@ function device(){
   requestReferenceSpace(key){metrics.spaces.push(key);return Promise.resolve({})}
   updateRenderState(data){Object.assign(this.renderState,data)}
   requestAnimationFrame(cb){
+   if(metrics.stall)return 0
    return requestAnimationFrame(t=>{
     if(this.done)return
     metrics.frames++
@@ -30,7 +31,7 @@ function device(){
  }
  Object.defineProperty(navigator,'xr',{value:xr})
  WebGL2RenderingContext.prototype.makeXRCompatible=async()=>{}
- window.XRWebGLBinding=class {}
+ window.XRWebGLBinding=class {createProjectionLayer(){throw Error('PC compatibility mode requested a projection layer')}}
  window.XRWebGLLayer=class{
   constructor(sess,gl,opts){
    metrics.scale=opts.framebufferScaleFactor
@@ -75,11 +76,22 @@ function device(){
   await p.click('#pcvr-go')
   await p.waitForFunction(()=>document.getElementById('pcvr-hint').innerText.includes('允许浏览器'))
   await p.evaluate(()=>{deviceProbe.allow=true; navigator.xr.dispatchEvent(new Event('devicechange'))})
+  await p.evaluate(()=>{
+   const delay=window.setTimeout
+   deviceProbe.stall=true
+   window.setTimeout=(f,ms,...args)=>delay(f,ms===18000?350:ms,...args)
+   window.restoreTimers=()=>{window.setTimeout=delay;deviceProbe.stall=false}
+  })
+  await p.click('#pcvr-go')
+  await p.waitForFunction(()=>mockSession.done&&!document.getElementById('pcvr').hidden&&document.getElementById('pcvr-hint').innerText.includes('双眼画面'))
+  await p.evaluate(()=>restoreTimers())
+  console.log('PASS stalled first frame and return to player')
   for(const [id,scale] of [['low',.62],['high',.91]]){
    await p.click('#pcvr-'+id)
    const before=await p.evaluate(()=>deviceProbe.frames)
    await p.click('#pcvr-go')
    await p.waitForFunction(n=>window.deviceProbe.frames>n+5&&document.getElementById('pcvr').hidden,before)
+   await p.waitForFunction(()=>document.title.includes('双眼渲染'))
    const stats=await p.evaluate(()=>deviceProbe)
    assert.equal(stats.scale,scale);assert.equal(stats.spaces.at(-1),'local-floor')
    await p.evaluate(()=>mockSession.end())

@@ -4,13 +4,15 @@
 
 独立的 Three.js / WebXR 协作分支。请在这个版本上优化，不与旧 Unity 主干直接合并。两种术式各含洗手护士 5 关、巡回护士 4 关。
 
-## R34 · PICO 电脑串流
+## R35 · PICO 电脑串流
 
-在 Windows x64 上运行 `手术护理实训-PICO串流版.exe`，用 PICO 互联连接电脑并从头显启动 SteamVR，再在电脑窗口点「进入 VR」。启动器优先使用 Edge 的 WebXR，传入 `--chrome` 可改用 Chrome。默认使用流畅档。操作和连接排查见[使用说明](pcvr/开始前请读.txt)。
+启动 `PICO直连版/手术护理实训-PICO直连版.exe`，保留旁边的 Runtime 目录。电脑用 PICO 互联连接头显，从头显启动 SteamVR，点「进入 VR」。详见[使用说明](pcvr/开始前请读.txt)。
 
-本地备齐模型和三段授权教学视频后，依次执行 `python build.py release`、`python share.py`、`python site.py`、`python pcvr/build.py`。启动器将网站包嵌入单个 Windows 程序，只在本机回环地址提供游戏。未配置成绩服务时，记录保存在当前浏览器中。
+R35 在本机 WebView2 中执行同一套 Three.js 关卡。原生程序从 OpenVR 读取两眼视图及控制器位姿，经共享缓冲区把画面交给 D3D11，直接向 SteamVR 提交左右眼纹理。网页版本继续走 WebXR。未配置成绩服务时，个人成绩保存在本机直连版的独立存储区。
 
-用 `node qa/pcvr.cjs` 验证生成的程序、视频、授权重试及模拟双眼会话。用 `node qa/xr.cjs` 和 `node qa/xr-hands.cjs` 复核手柄交互。真机串流与帧率须连接头显另测。
+在 Windows x64 上准备好原始资源、三段授权视频、Visual Studio 2022 C++、Windows SDK、WebView2 运行时和 SteamVR。依次执行 `python build.py release`、`python share.py`、`python site.py`、`python pcvr/build.py`、`python pcvr/native_build.py`。最后一步使用 OpenVR SDK 和 WebView2 SDK，可通过 STEAMVR_PATH 指定 SteamVR 根目录。输出在 `outputs/PICO直连版`。只发内部教学包时要连同 Runtime 一起分发。
+
+`node qa/native-pico.cjs` 可模拟双眼视图和两只手柄并验证连续进退两次。`node qa/pcvr.cjs` 验证独立 WebXR 入口及视频。真机跟踪、手柄和画面仍需用 PICO 实测。本机诊断日志位于 `%LOCALAPPDATA%/NursingPico/stereo.log`，只记录计数和运行状态。
 
 ## R34 · 工作人员入口
 

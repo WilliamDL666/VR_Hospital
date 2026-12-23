@@ -6,6 +6,38 @@ window.pcvrPlayer=(()=>{
  const live=new EventSource('live')
  let active=true,game=null,status=null,available=false,busy=false,problem='',high=false,probe=0,lastTry=0,offline=false
  app.inert=true
+ const native=window.pcvrNative
+ if(native)host.querySelector('.badge').textContent='PICO　/　SteamVR 直连'
+ const baseTitle=document.title
+ let watched=null,frames=0,watchdog=0,notice=''
+ function resetWatch(){
+  clearTimeout(watchdog)
+  watched=null;frames=0;document.title=baseTitle
+ }
+ function watch(session){
+  resetWatch();watched=session;notice=''
+  document.title=baseTitle+' · 正在准备双眼画面'
+  const inspect=()=>{
+   if(watched!==session||frames>=3)return
+   if(session.visibilityState==='hidden'){
+    document.title=baseTitle+' · 请戴上头显并关闭 SteamVR 菜单'
+    watchdog=setTimeout(inspect,5000)
+    return
+   }
+   notice='未收到连续双眼画面。请关闭 SteamVR 菜单后重试，或用备用浏览器启动。'
+   session.end().catch(()=>{})
+  }
+  watchdog=setTimeout(inspect,18000)
+  session.addEventListener('end',()=>{if(watched===session)resetWatch()},{once:true})
+ }
+ function frame(session,eyes){
+  if(watched!==session||eyes<2)return
+  if(++frames===3)clearTimeout(watchdog)
+  if(frames===3||frames===60||frames%450===0){
+   const n=Array.from(session.inputSources).filter(x=>x.targetRayMode==='tracked-pointer').length
+   document.title=baseTitle+' · 双眼渲染 '+frames+' 帧 · 手柄 '+n
+  }
+ }
  function update(id,text,good){
   const o=get(id)
   o.textContent=text
@@ -13,7 +45,7 @@ window.pcvrPlayer=(()=>{
  }
  function draw(){
   if(!active)return
-  const pico=status?.pico,steam=status?.steam,api=!!navigator.xr?.requestSession&&window.isSecureContext
+  const pico=status?.pico,steam=status?.steam,api=!!native||!!navigator.xr?.requestSession&&window.isSecureContext
   update('pico',!status?'检测中':pico?'运行中':'未启动',pico)
   update('steam',!status?'检测中':steam?'运行中':'未启动',steam)
   update('xr',!api?'浏览器不支持':available?'可进入 VR':probe?'检测中':'等待连接',available)
@@ -24,6 +56,7 @@ window.pcvrPlayer=(()=>{
   else if(status&&!pico&&!steam)hint='请先打开电脑上的 PICO 互联，再戴上头显，通过 PICO 互联连接这台电脑。'
   else if(status&&steam&&status.runtime!=='steam')hint='请在 SteamVR 设置中将 SteamVR 设为当前 OpenXR 运行时，再重试进入 VR。'
   else if(steam)hint='请在 SteamVR 确认头显和手柄都在线，再点击「重试进入 VR」。仍未识别时，连接好后重开游戏。'
+  if(native&&steam)hint='戴上头显，确认 SteamVR 已识别手柄，再点击「进入 VR」。按 Esc 可返回。'
   if(offline)hint='本机游戏服务已关闭。请关闭窗口并重新打开游戏程序。'
   info.textContent=problem||hint
   get('desktop').disabled=!game||busy||offline
@@ -31,6 +64,7 @@ window.pcvrPlayer=(()=>{
   label.textContent=!game?'载入中':busy?'请在头显中确认':available?'进入 VR':status?.pico&&!steam?'启动 SteamVR':probe?'检测头显中':steam&&api?'重试进入 VR':'重新检测'
  }
  function check(force=false){
+  if(native){available=!!status?.steam;draw();return}
   if(!active||busy||!game||!navigator.xr?.isSessionSupported||!isSecureContext)return
   if(!force&&(probe||Date.now()-lastTry<5500))return
   const serial=lastTry=Date.now()
@@ -74,10 +108,11 @@ window.pcvrPlayer=(()=>{
  cta.onclick=()=>{
   if(!game||busy)return
   if(!available&&status?.pico&&!status?.steam){
-   location.href='steam://rungameid/250820'
+   if(!native)location.href='steam://rungameid/250820'
    info.textContent='如果 SteamVR 没有打开，请在头显中连接电脑并选择「启动 SteamVR」。'
    return
   }
+  if(native){busy=true;problem='正在连接 SteamVR，请戴好头显。';draw();game();return}
   if(!available){
    check(true)
    if(status?.steam&&navigator.xr?.requestSession){
@@ -97,6 +132,7 @@ window.pcvrPlayer=(()=>{
  })
  monitor.observe(loading,{childList:true,subtree:true,characterData:true})
  return {
+  watch,frame,
   ready(fn){
    game=fn;monitor.disconnect()
    host.style.setProperty('--photo',document.getElementById('hud').style.getPropertyValue('--hall'))
@@ -105,10 +141,11 @@ window.pcvrPlayer=(()=>{
   get active(){return active},
   get scale(){return high ? .91 : .62},
   entered(){busy=false;probe=0;show(false)},
-  end(){show(true)},
+  end(){show(true);notice=native?.takeNotice()||notice;if(notice){problem=notice;notice='';draw()}},
   failed(error){
    if(!active)return
    probe=0;busy=false;available=false
+   if(native){problem=native.takeNotice()||'直连未成功，请检查 SteamVR。';draw();return}
    problem=error?.name==='NotAllowedError'||error?.name==='SecurityError'?
     '请允许浏览器访问 VR 设备，再重试。若刚才关闭了授权提示，可重新点击。':
     '未能开启 VR。请检查 PICO 串流、SteamVR 头显状态和 OpenXR 运行时，然后重试。'

@@ -131,7 +131,7 @@ const readyPacks=await Promise.all(pouchData.map(async (row,index)=>{
 ;
 GameUI.init({id:'ward-clinical-lab',layout:'desktop',style:'field-manual',sky:false,sound:true,haptics:false,fonts:false})
 const $=i=>document.getElementById(i), view=$('world'),hud=$('hud'),hot=$('hot'),msg=$('msg'),V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
-const renderer=new T.WebGLRenderer({canvas:view,antialias:true,powerPreference:'high-performance',alpha:false})
+const renderer=new T.WebGLRenderer({canvas:view,antialias:!window.pcvrPlayer,powerPreference:'high-performance',alpha:false})
 renderer.setPixelRatio(Math.min(devicePixelRatio,1.45));renderer.setSize(innerWidth,innerHeight,false)
 renderer.xr.enabled=true;renderer.xr.setReferenceSpaceType('local-floor')
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap;renderer.shadowMap.autoUpdate=false

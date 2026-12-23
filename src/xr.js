@@ -493,7 +493,7 @@ function xrTick(dt){
 }
 let xrRequesting=false,canPresentVR=null
 function detectXR(){
- if(!navigator.xr?.isSessionSupported||!isSecureContext)return
+ if(window.pcvrNative||!navigator.xr?.isSessionSupported||!isSecureContext)return
  navigator.xr.isSessionSupported('immersive-vr').then(v=>canPresentVR=v).catch(()=>{canPresentVR=null})
 }
 detectXR()
@@ -501,14 +501,15 @@ navigator.xr?.addEventListener?.('devicechange',detectXR)
 async function startVR(){
  if(isXR()||xrRequesting)return
  const pc=window.pcvrPlayer
- if(!navigator.xr||!isSecureContext||canPresentVR===false&&!pc){
+ if(!window.pcvrNative&&(!navigator.xr||!isSecureContext||canPresentVR===false&&!pc)){
   if(pc?.active){pc.failed();return}
   detectXR();back=screen;menu('vrHelp');return
  }
  xrRequesting=true
  let session=null,entered=false
  try{
-  session=await navigator.xr.requestSession('immersive-vr',{requiredFeatures:['local-floor'],optionalFeatures:['bounded-floor']})
+  session=window.pcvrNative?await window.pcvrNative.request(pc.scale>.8):await navigator.xr.requestSession('immersive-vr',{requiredFeatures:['local-floor'],optionalFeatures:['bounded-floor']})
+  pc?.watch?.(session)
   finishFlight();createXRBoard();xrFrames=0;xrPinned=false;xrStamp='';xrPose={eye:camera.position.clone(),aim:camTarget.clone()}
   xrRoot.visible=true;hot.hidden=true
   session.addEventListener('end',()=>{
@@ -532,7 +533,7 @@ async function startVR(){
   if(screen==='help')closeMenu()
   if(!screen&&lesson&&!S?.done){clearTargets();lesson.show(true)}
   drawXR()
-  entered=true;pc?.entered()
+  entered=true;pc?.entered(session)
  }catch(e){
   if(session)await session.end().catch(()=>{})
   if(pc?.active){pc.failed(e);return}

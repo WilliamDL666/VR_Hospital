@@ -503,7 +503,18 @@ function unpackBase64(s){
 }
 const importText=t=>new TextDecoder().decode(unpackBase64(t))
 const lib=asset(importText('__bin0__'))
-const lib22=asset(importText('__bin1__').replaceAll('./three.core.min.js',lib)); const T=await import(lib22)
+// Keep the PC streamer on the stereo XRWebGLLayer framebuffer. This is scoped
+// to our Three.js module and leaves browser APIs and the web edition untouched.
+const pcStereo=window.pcvrPlayer?'const XRWebGLBinding=undefined;\n':''
+let threeModule=importText('__bin1__').replaceAll('./three.core.min.js',lib)
+if(window.pcvrNative){
+ // SteamVR owns the display. Render the two viewports to the regular WebGL
+ // backbuffer, then pass the finished pair to the native D3D11 compositor.
+ const compat='await n.makeXRCompatible()'
+ if(!threeModule.includes(compat))throw Error('当前图形模块需更新 SteamVR 适配')
+ threeModule='const XRWebGLLayer=window.pcvrNative.Layer;'+threeModule.replace(compat,'void 0')
+}
+const lib22=asset(pcStereo+threeModule); const T=await import(lib22)
 window.THREE={...T}
 const {BoxGeometry,Vector3}=T;
 

@@ -231,10 +231,11 @@ function walk(dt){
  delta.copy(p).sub(camera.position);cameraAt(p,camTarget.clone().add(delta),viewFov)
 }
 function onWinSize(){
+ if(isXR())return
  renderer.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/Math.max(1,innerHeight);adjustFov(viewFov);positionMacro();invalidate(3)
 }
 addEventListener('resize',onWinSize)
-function tick(t){
+function tick(t,frame){
  const now=performance.now(),dt=Math.min(.083,Math.max(0,(now-(lastFrame||now))*.001))
  lastFrame=now;elapsed+=dt
  if(isXR())xrTick(dt)
@@ -266,6 +267,8 @@ function tick(t){
  if(paintFrames>0||isXR()){
   if(paintFrames>0)paintFrames--
   if(distanceList.size){scene.updateMatrixWorld();distanceDetail()}
-  renderer.render(scene,camera);layoutPins()
+  renderer.render(scene,camera)
+  if(frame&&isXR())window.pcvrPlayer?.frame?.(frame.session,renderer.xr.getCamera().cameras.length)
+  layoutPins()
  }
 }

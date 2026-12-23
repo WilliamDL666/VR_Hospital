@@ -14,7 +14,7 @@ using System.Windows.Forms;
 using Microsoft.Win32;
 [assembly: AssemblyTitle("手术护理实训 · PICO 串流")]
 [assembly: AssemblyProduct("机器人手术护理实训 PC VR")]
-[assembly: AssemblyVersion("1.34.0.0")]
+[assembly: AssemblyVersion("1.35.0.0")]
 
 static class Player {
     const string Title = "机器人手术护理实训 · PICO 串流";
@@ -71,8 +71,9 @@ static class Player {
         }
         return null;
     }
-    static void Launch(string uri, bool chrome) {
-        string browser=Browser(!chrome);
+    static void Launch(string uri, bool chrome, bool native) {
+        string pc=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"Runtime","NursingSteamVR.exe");
+        string browser=native&&File.Exists(pc)?pc:Browser(!chrome);
         if(browser==null)throw new Exception("请先安装 Microsoft Edge 或 Google Chrome。");
         if(!Running("PICO Connect")&&!Running("vrserver")){
             try{
@@ -80,7 +81,7 @@ static class Player {
                 if(pico!=null)Process.Start(new ProcessStartInfo(pico){WorkingDirectory=Path.GetDirectoryName(pico),UseShellExecute=false});
             }catch(Exception){ /* The in-game panel also describes manual connection. */ }
         }
-        Process.Start(new ProcessStartInfo(browser,"--start-maximized --app="+uri){UseShellExecute=false});
+        Process.Start(new ProcessStartInfo(browser,browser==pc?uri:"--start-maximized --app="+uri){WorkingDirectory=Path.GetDirectoryName(browser),UseShellExecute=false});
     }
     static void Text(NetworkStream st,string text) {
         var b=Encoding.ASCII.GetBytes(text);st.Write(b,0,b.Length);
@@ -171,7 +172,7 @@ static class Player {
             host="127.0.0.1:"+((IPEndPoint)listener.LocalEndpoint).Port;
             string uri="http://"+host+route;
             if(test){Console.WriteLine(uri);Console.Out.Flush();}
-            else Launch(uri,Array.IndexOf(args,"--chrome")>=0);
+            else Launch(uri,Array.IndexOf(args,"--chrome")>=0,Array.IndexOf(args,"--edge")<0&&Array.IndexOf(args,"--chrome")<0);
             Keep(test?140:95);
             while(Volatile.Read(ref streams)>0||timer.ElapsedMilliseconds<Interlocked.Read(ref until)){
                 if(!listener.Pending()){Thread.Sleep(48);continue;}
