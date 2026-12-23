@@ -11,7 +11,7 @@ function learnWalk(){
   if(metric(S.foot,destination)>.135)throw Error('route blocked '+current+' '+S.step+' '+S.foot.toArray()+' towards '+destination.toArray())
  }
  function shelf(i){
-  if(S.foot.z>-.5)stride(1.148,-2.16)
+  if(S.foot.z>-.5)stride(-1.62,-1.72)
   stride(world(stock.hitSlots[i]).x,-2.16)
  }
  function readCart(){stride(-.462,-1.716)}

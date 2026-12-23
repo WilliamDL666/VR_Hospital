@@ -46,13 +46,13 @@ const cooperateStage={
    else refresh(false)
   })
   if(v==='remove'){
-   if(i!==0){S.broken=true;say('需要先取下 1 号臂的器械',true);return}
+   if(i!==0){S.broken=true;say('本次更换 1 号臂，请改选 1 号臂取下器械',true);return}
    const o=connectors[0]
    animate(741,k=>{o.position.y=.2*k;o.position.z=.047*k},()=>{
-    o.position.y=o.position.z=0;S.mounts[0]=-1;S.phase=1;refresh(true)
+    o.position.y=o.position.z=0;S.mounts[0]=-1;S.phase=1;refresh(true);say('已取下，请放回推车')
    });return
   }
-  if(v==='tray'){oldHolder.visible=true;animate(400,k=>{oldHolder.position.y=.016+.163*(1-k)},()=>{S.phase=2;refresh(false)});return}
+  if(v==='tray'){oldHolder.visible=true;animate(400,k=>{oldHolder.position.y=.016+.163*(1-k)},()=>{S.phase=2;refresh(false);say('原器械已放回，请拿取持针器')});return}
   if(v==='take'){S.held=i;S.phase=3;refresh(true);return}
   if(v==='return'){S.held=-1;S.phase=2;refresh(true);return}
   if(v==='install'){
@@ -68,7 +68,7 @@ const cooperateStage={
  ui(){
   const q=coopQuestion()
   if(q)return quizMarkup(q)
-  return dockBar(btn('pass','跳过更换','minor')+(S.phase===1||S.phase===3?'<b>已拿取　'+gearNames[S.phase===1?S.removed:S.held]+'</b>':'<small>点选实物进行更换</small>')+(S.phase===3?btn('x:return',keyLabel('F','放回')):S.phase===1?btn('x:tray',keyLabel('F','放回托盘')):''))
+  return dockBar(btn('pass','跳过更换','minor')+(S.phase===1||S.phase===3?'<b>已拿取　'+gearNames[S.phase===1?S.removed:S.held]+'</b>':'<small>'+(S.phase===0?'取下 1 号臂器械':'从推车拿取持针器')+'</small>')+(S.phase===3?btn('x:return',keyLabel('F','放回')):S.phase===1?btn('x:tray',keyLabel('F','放回托盘')):''))
  },
  leave(){tray.visible=true;exchangeMat.visible=false;for(const x of jointKeys)x.latch.visible=false}
 }

@@ -7,6 +7,8 @@ const physicalArmKeys=film.controllers.map((c,i)=>['11','09','10'].map((code,j)=
  return {m,o,p}
 }))
 const rigButtons=physicalArmKeys[0]
+const keyRim=add(film.controllers[0].rail,new T.Mesh(new T.TorusGeometry(.034,.0022,10,48),new T.MeshBasicMaterial({color:0x5df0c8,transparent:true,depthTest:false,depthWrite:false,toneMapped:false})))
+keyRim.visible=false;keyRim.renderOrder=60;keyRim.name='按键反馈'
 function railStudy(i){
  const c=film.controllers[i]
  viewLocal(c.rail,[-.83,.316,.392],[-.035,.282,-.052],54,true)
@@ -37,9 +39,18 @@ const armsStage={
   if(v==='again'){this.demo();return}
   if(v!=='button'||S.step>=3)return
   const ok=i===S.step,m=rigButtons[i].m,pos=m.position.clone()
-  animate(344,t=>{
-   m.position.z=pos.z+.0036*Math.sin(t*PI);glowLights[0].visible=ok&&t<.92
-  },()=>{m.position.copy(pos);this.advance(ok,false)})
+  // The key travels in, clicks at the bottom, and its rim lights before it springs back.
+  const ring=keyRim;m.parent.updateWorldMatrix(true,false);ring.position.copy(rigButtons[i].p);ring.material.color.setHex(ok?0x5df0c8:0xf0a05c);ring.visible=true
+  let clicked=false
+  animate(430,t=>{
+   const press=t<.35?sm(t/.35):t<.62?1:1-sm((t-.62)/.38)
+   m.position.z=pos.z+.0062*press;ring.material.opacity=.95*press;ring.scale.setScalar(.92+.16*t)
+   if(!clicked&&t>.35){clicked=true;if(!headlessFast)tone(ok?640:240)}
+   glowLights[0].visible=ok&&t>.35&&t<.95
+  },()=>{
+   m.position.copy(pos);ring.visible=false;const step=S.step;this.advance(ok,false)
+   say(ok?armKeyNames[step]+'正确':'按到了'+armKeyNames[i]+'，正确位置是 '+String.fromCharCode(65+step),!ok)
+  })
  },
  advance(ok,skip){
   const name=armKeyNames[S.step]
@@ -57,7 +68,7 @@ const armsStage={
  skip(){if(S.step<3)this.advance(false,true);else this.action('finish')},
  ui(){
   if(S.running)return dockBar('<strong>展开　·　收起</strong>')
-  return S.step<3?dockBar(btn('info:arm','按键图例')+btn('pass','跳过本项','minor')+'<small>点选机械臂上的按键</small>'):dockBar(btn('info:stow','收起实图')+btn('x:again','重看收放')+btn('x:finish','完成操作','primary'))
+  return S.step<3?dockBar(btn('info:arm','按键图例')+btn('pass','跳过本项','minor')+'<small>按下机械臂上对应的实体键</small>'):dockBar(btn('info:stow','收起实图')+btn('x:again','重看收放')+btn('x:finish','完成操作','primary'))
  }
 }
 // Five independent cable states, including camera-first power up. Contact centres match the recesses.
@@ -99,6 +110,7 @@ function scopeView(){
  viewLocal(vt,[.083,2.007,.857],[.082,2.011,.113],36,true)
 }
 function connectView(){
+ if(isXR())return viewLocal(vt,[-.2,1.52,1.3],[-.2,1.3,.17],54,true)
  if(S.view==='monitor')return scopeView()
  if(S.view==='tray')return viewLocal(wireBench,[.012,1.492,.389],[0,.946,0],55,true)
  if(S.view==='all')return viewLocal(vt,[.114,1.584,2.043],[-.166,1.494,.083],54,true)
@@ -132,7 +144,7 @@ const cablesStage={
   if(v==='finish'&&S.review)return finishStage('接对 '+S.linked.filter((x,j)=>x&&!S.penalties[j]).length+' 路，监视器'+(S.linked[4]?'已点亮':'未接入'))
   if(v==='lead'){
    if(S.linked[i]||S.passed[i])return
-   S.held=i;S.view='face';refresh(true);return
+   S.held=i;S.view='face';refresh(true);say('已拿起'+leads28[i]);return
   }
   if(v==='cancel'){S.held=-1;S.view='tray';refresh(true);return}
   if(['tray','all','face','base','energy','monitor'].includes(v)){S.view=v;refresh(true,false);return}
@@ -140,7 +152,7 @@ const cablesStage={
    const a=S.held
    if(a!==i){
     if(!S.penalties[a]){S.penalties[a]=true;addEvent(leads28[a]+'错接',0,'应接 '+sockets28[a][5],'miss')}
-    say('接口不匹配，应接'+sockets28[a][5]+'。可重新连接或跳过',true);tone(230);return
+    say(leads28[a]+'插不进'+socketNames[i]+'，请改接'+sockets28[a][5],true);tone(230);return
    }
    wires[a].visible=true;const plug=wires[a]
    animate(505,k=>{plug.position.z=(1-k)*.135},()=>{

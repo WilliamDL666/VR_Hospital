@@ -6,6 +6,6 @@
     "playwright-core": "1.55.0"
   },
   "scripts": {
-    "test": "node qa/e2e.cjs && node qa/negative.cjs && node qa/inputs.cjs && node qa/xr.cjs"
+    "test": "node qa/e2e.cjs && node qa/negative.cjs && node qa/inputs.cjs && node qa/xr.cjs && node qa/xr-hands.cjs && node qa/flow.cjs && node qa/routes.cjs"
   }
 }

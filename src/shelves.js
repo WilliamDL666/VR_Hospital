@@ -43,7 +43,7 @@ window.buildStock = function buildStock(names,slotIndex,stockOrder,readyPacks,ca
   let sc=shade.getContext('2d');let radial=sc.createRadialGradient(64,64,0,64,64,64);
   radial.addColorStop(0,'rgba(12,22,26,.65)');radial.addColorStop(.58,'rgba(12,22,26,.42)');radial.addColorStop(.95,'rgba(12,22,26,.018)');radial.addColorStop(1,'rgba(12,22,26,0)');sc.fillStyle=radial;sc.fillRect(0,0,128,128);
   let matte=new T.MeshStandardMaterial({vertexColors:true,color:0xdddfe1,roughness:.7,metalness:.04});
-  let metal=new T.MeshStandardMaterial({vertexColors:true,color:0xe3e4e5,roughness:.32,metalness:.57,map:tx(brush,true),roughnessMap:maps.map002});
+  let metal=new T.MeshStandardMaterial({vertexColors:true,color:0xe3e4e5,roughness:.46,metalness:.42,map:tx(brush,true),roughnessMap:maps.map002});
   let ink=new T.MeshBasicMaterial({map:tx(print),vertexColors:true,toneMapped:false});
   let glass=new T.MeshStandardMaterial({color:0xabcee3,roughness:.17,metalness:.14,transparent:true,depthWrite:false,opacity:.31});
   let shadow=new T.MeshBasicMaterial({map:tx(shade),transparent:true,depthWrite:false,toneMapped:false});
@@ -183,31 +183,31 @@ window.buildStock = function buildStock(names,slotIndex,stockOrder,readyPacks,ca
   const hitBox=new T.BoxGeometry(.537,.346,.498)
   const pitch=.548
   for(const section of [0,1]){
-    const frame=new Batch(), c=section?stockOrder[1].length/4:2, width=c*pitch+.052, cx=section?.599:-(stockOrder[1].length/4*pitch/2+.051)
+    const frame=new Batch(), c=section?stockOrder[1].length/4:2, width=c*pitch+.052, cx=section?.599:-(stockOrder[1].length/4*pitch/2+.0015)
     let unit=group(section?'手术用物柜':'机器人用物柜')
     rack.add(unit)
     const rail=width/2-.012
-    for(const side of [-1,1])for(const z of [-.25,.25]){
-      let x=cx+side*rail
-      frame.tube([x,.027,z],[x,2.125,z],.017,steel,1,18)
-      frame.tube([x,.002,z],[x,.053,z],.024,rubber)
+    // One carcass: side panels, plinth and header share the front plane of the shelf labels.
+    for(const side of [-1,1])frame.box(cx+side*(width/2-.009),1.122,0,.018,2.244,.542,0xc3ced2)
+    frame.box(cx,2.036,0,width-.036,.02,.54,0xffffff)
+    frame.box(cx,1.162,-.262,width-.036,1.77,.014,0xa9b6bc)
+    frame.box(cx,.041,-.018,width-.036,.082,.49,rubber)
+    frame.box(cx,.188,0,width-.036,.206,.538,0xb4c0c5)
+    for(let k=0;k<c;k++){
+      const x=cx+(k-(c-1)/2)*pitch
+      frame.box(x,.188,.2705,pitch-.008,.198,.003,0xc9d3d6)
+      frame.box(x,.262,.2735,.13,.012,.004,slate,1)
     }
-    frame.rounded(cx,2.044,0,width,.037,.545,.016,steel,1)
-    frame.box(cx,1.136,-.261,width-.018,1.764,.015,0x75838b,1)
-    frame.box(cx,.221,0,width-.054,.071,.502,slate,1)
-    for(let k=0;k<=c;k+=2)frame.box(cx+pitch*(k-c/2),1.145,-.247,.024,1.796,.02,edge,1)
+    for(let k=1;k<c;k++)frame.box(cx+pitch*(k-c/2),1.162,-.252,.018,1.75,.008,0x8f9da4)
     const boardColor=section?'#275575':'#096c66'
-    frame.box(cx,2.139,0,width,.19,.54,0x485f6c,1)
-    frame.box(cx,2.237,0,width+.008,.011,.547,edge,1)
+    frame.box(cx,2.139,0,width-.036,.19,.538,0x485f6c)
+    frame.box(cx,2.239,0,width,.011,.542,0xc3ced2)
     sign(unit,width-.014,.181,cx,2.139,.272,'',boardColor,49)
     sign(unit,.945,.173,cx,2.139,.273,cabLabel[section],boardColor,68)
     for(let row=0;row<4;row++){
       let y=1.64-row*.417
-      frame.box(cx,y-.023,0,width,.045,.54,0x93a2ab,1)
-      frame.box(cx,y-.048,.249,width-.022,.097,.041,0x465964,1)
-      frame.box(cx,y-.002,.268,width-.008,.006,.012,edge,1)
-      frame.box(cx,y-.095,.268,width-.008,.006,.011,steel,1)
-      for(let s of [-1,1])frame.box(cx+s*rail,y-.038,0,.022,.088,.54,slate,1)
+      frame.box(cx,y-.023,-.006,width-.036,.045,.52,0x9fadb4,1)
+      frame.box(cx,y-.048,.249,width-.036,.095,.039,0x465964)
       for(let col=0;col<c;col++){
         let x=cx+(col-(c-1)/2)*pitch,i=stockOrder[section][row*c+col];if(i==null)continue;let base=group(codes[i]+' '+names[i]),b=new Batch()
 
@@ -294,8 +294,8 @@ window.buildStock = function buildStock(names,slotIndex,stockOrder,readyPacks,ca
   }
   c.tube([-.607,.38,-.302],[.607,.38,-.302],.009,edge);
   
-  for(let x of [-.37,.37])crate(c,x,.276,0,.352,.166,.404,0x357281);
-  for(let j=0;j<3;j++)textile(c,0,.296+j*.058,0,.324,.056,.41,0x609abb,true);
+  // The lower deck stays clear: later packages are laid here.
+  c.rounded(0,.2765,0,1.21,.003,.59,.02,0x5b7f8c,0,0,4);
   c.flush(cart);
   const f=new Batch();
   f.box(0,.061,-.016,2.64,.118,.479,0x394852,1);

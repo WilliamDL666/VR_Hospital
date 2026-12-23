@@ -134,7 +134,7 @@ const $=i=>document.getElementById(i), view=$('world'),hud=$('hud'),hot=$('hot')
 const renderer=new T.WebGLRenderer({canvas:view,antialias:true,powerPreference:'high-performance',alpha:false})
 renderer.setPixelRatio(Math.min(devicePixelRatio,1.45));renderer.setSize(innerWidth,innerHeight,false)
 renderer.xr.enabled=true;renderer.xr.setReferenceSpaceType('local-floor')
-renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap;renderer.shadowMap.autoUpdate=false
 const scene=new T.Scene(),camera=new T.PerspectiveCamera(47,innerWidth/innerHeight,.012,65),rig=new T.Group()
 scene.add(rig);rig.add(camera);scene.background=new T.Color(0xb5c4cb)
 const add=(p,m,x=0,y=0,z=0)=>{m.position.set(x,y,z);p.add(m);return m}, group=(p,...a)=>add(p,new T.Group(),...a)
@@ -161,10 +161,11 @@ const fill=add(scene,new T.DirectionalLight(0xd6eaff,.38),2.2,2,-4)
 function shadowAt(x){key.position.set(x-1.9,6.2,2.5);key.target.position.set(x,.22,-.6);renderer.shadowMap.needsUpdate=true}
 const wallFinish=tex(1024,384,(c,w,h)=>{
   const g=c.createLinearGradient(0,0,0,h)
-  for(let [k,v] of [[0,179],[.036,220],[.14,245],[.4,250],[.78,243],[.934,224],[1,157]])g.addColorStop(k,'rgb('+[v,v,Math.min(255,v+1)]+')')
+  for(let [k,v] of [[0,226],[.05,238],[.2,243],[.6,244],[.9,238],[1,222]])g.addColorStop(k,'rgb('+[v,v,Math.min(255,v+1)]+')')
   c.fillStyle=g;c.fillRect(0,0,w,h)
+  // Only a faint corner falloff. Panel edges are never drawn, so the wall reads as one sheet.
   let m=c.createLinearGradient(0,0,w,0)
-  for(let [k,v] of [[0,0],[.105,.18],[.17,0],[.83,0],[.895,.18],[1,0]])m.addColorStop(k,'rgba(41,56,63,'+v+')')
+  for(let [k,v] of [[0,.11],[.035,.045],[.09,0],[.91,0],[.965,.045],[1,.11]])m.addColorStop(k,'rgba(41,56,63,'+v+')')
   c.fillStyle=m;c.fillRect(0,0,w,h)
   let im=c.getImageData(0,0,w,h),r=4789
   for(let i=0;i<im.data.length;i+=4){r=r*16807%2147483647;const n=(r/2147483647-.5)*4;for(let j=0;j<3;j++)im.data[i+j]+=n}
@@ -173,6 +174,54 @@ const wallFinish=tex(1024,384,(c,w,h)=>{
 const util22=asset(importText('__bin288__').replaceAll("'three'","'"+lib22+"'"))
 const libG22=asset(importText('__bin289__').replaceAll("'three'","'"+lib22+"'").replaceAll('../utils/BufferGeometryUtils.js',util22))
 const {GLTFLoader:GL22}=await import(libG22)
+// Rigid parts that never move apart are drawn together. Color, roughness and metalness of each part
+// travel with its vertices, so one draw call still shows every original finish.
+const fusedSkins={}
+function fusedSkin(side){
+ if(fusedSkins[side])return fusedSkins[side]
+ const m=new T.MeshStandardMaterial({vertexColors:true,roughness:1,metalness:1,side});m.name='合并表面'
+ m.onBeforeCompile=s=>{
+  s.vertexShader='attribute vec2 finish;varying vec2 vFinish;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvFinish=finish;')
+  s.fragmentShader='varying vec2 vFinish;\n'+s.fragmentShader.replace('#include <roughnessmap_fragment>','float roughnessFactor=vFinish.x;').replace('#include <metalnessmap_fragment>','float metalnessFactor=vFinish.y;')
+ }
+ m.customProgramCacheKey=()=>'fused-finish'
+ return fusedSkins[side]=m
+}
+function fuse(root){
+ root.updateWorldMatrix(true,true)
+ const inv=root.matrixWorld.clone().invert(),bins=new Map(),plain=['normalMap','map','bumpMap','roughnessMap','metalnessMap','emissiveMap','alphaMap','aoMap']
+ root.traverse(o=>{
+  const m=o.material
+  if(o===root||!o.isMesh||o.isSkinnedMesh||o.isInstancedMesh||!o.visible||o.children.length||o.morphTargetInfluences||!/^Mesh(Standard|Physical)Material$/.test(m?.type)||m.transmission||m.sheen||!m.visible||m.transparent||m.alphaTest||plain.some(k=>m[k])||m.emissive.getHex()&&m.emissiveIntensity||Object.hasOwn(m,'onBeforeCompile'))return
+  if(!o.geometry.attributes.normal||window.detailIndices?.[meshKey(o.geometry)])return
+  const k=m.side+' '+o.castShadow+' '+o.receiveShadow+' '+o.renderOrder
+  if(!bins.has(k))bins.set(k,[]);bins.get(k).push(o)
+ })
+ for(const list of bins.values()){
+  if(list.length<2)continue
+  let n=0,c=0
+  for(const o of list){const g=o.geometry;n+=g.attributes.position.count;c+=g.index?g.index.count:g.attributes.position.count}
+  const pos=new Float32Array(n*3),nor=new Float32Array(n*3),col=new Float32Array(n*3),fin=new Float32Array(n*2),ix=n>65535?new Uint32Array(c):new Uint16Array(c)
+  const v=V(),mx=new T.Matrix4(),nm=new T.Matrix3();let at=0,k=0
+  for(const o of list){
+   const g=o.geometry,p=g.attributes.position,q=g.attributes.normal,t=o.material.vertexColors&&g.attributes.color,m=o.material
+   mx.multiplyMatrices(inv,o.matrixWorld);nm.getNormalMatrix(mx);const flip=mx.determinant()<0
+   for(let i=0;i<p.count;i++){
+    const w=(at+i)*3
+    v.fromBufferAttribute(p,i).applyMatrix4(mx).toArray(pos,w);v.fromBufferAttribute(q,i).applyMatrix3(nm).normalize().toArray(nor,w)
+    col[w]=m.color.r*(t?t.getX(i):1);col[w+1]=m.color.g*(t?t.getY(i):1);col[w+2]=m.color.b*(t?t.getZ(i):1)
+    fin[(at+i)*2]=m.roughness*(1-.22*(m.clearcoat||0));fin[(at+i)*2+1]=m.metalness
+   }
+   const total=g.index?g.index.count:p.count
+   for(let i=0;i<total;i++){const j=flip?i-i%3+[0,2,1][i%3]:i;ix[k++]=at+(g.index?g.index.getX(j):j)}
+   at+=p.count
+  }
+  const g=new T.BufferGeometry()
+  g.setAttribute('position',new T.BufferAttribute(pos,3));g.setAttribute('normal',new T.BufferAttribute(nor,3));g.setAttribute('color',new T.BufferAttribute(col,3));g.setAttribute('finish',new T.BufferAttribute(fin,2));g.setIndex(new T.BufferAttribute(ix,1))
+  const o=add(root,new T.Mesh(g,fusedSkin(list[0].material.side)));o.name=(root.name||'部件')+' · 合并';o.castShadow=list[0].castShadow;o.receiveShadow=list[0].receiveShadow;o.renderOrder=list[0].renderOrder
+  for(const old of list)old.removeFromParent()
+ }
+}
 async function load22(data){
  const blob=await unpack21(data,Uint8Array)
  const record=await new GL22().parseAsync(blob.buffer,'');const scene=record.scene;scene.animations=record.animations||[]

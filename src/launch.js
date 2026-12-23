@@ -7,7 +7,10 @@ function walkBlocked(p,from=camera.position){
  })
 }
 const chapters=[supplyStage,identifyStage,filmStage,assemblyStage,cooperateStage,positionStage,armsStage,cablesStage,driveStage]
-stockFor(0);titleScene();renderScope();onWinSize();renderUI();configureDetail(scene);scene.updateMatrixWorld();distanceDetail(true);renderer.render(scene,camera);$('load').hidden=true
+stockFor(0);titleScene();renderScope();onWinSize();renderUI();
+for(const part of (()=>{const a=[];film.root.traverse(o=>{if(/实体$/.test(o.name)&&!/_(09|10|11)_/.test(o.name))a.push(o)});return a})())fuse(part)
+vt.traverse(o=>{if(/dvTower$/.test(o.name)&&!o.isMesh)o.userData.fuse=true});for(const o of [...vt.children].flatMap(a=>[a,...a.children]))if(o.userData.fuse)fuse(o)
+configureDetail(scene);scene.updateMatrixWorld();distanceDetail(true);renderer.render(scene,camera);$('load').hidden=true
 renderer.setAnimationLoop(tick)
 if(qaMode)window.qa={profile:()=>[current,Math.round(renderer.info.render.triangles/1000),renderer.info.render.calls,screen],
  state:()=>S,op:()=>op,choose,enter,doAction,fast:v=>headlessFast=v,sound:v=>talk=v,

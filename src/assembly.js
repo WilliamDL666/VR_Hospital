@@ -136,7 +136,7 @@ function assemblyTable(){
  const idx=S.part
  clearPieces5()
  pieces.forEach((a,i)=>{a.g.visible=a.shadow.visible=a.l.visible=i>=idx
-  if(i>=idx){hit(a.pick,'x:piece:'+i,names4[i],{drag:true});pin(()=>world(a.g,0,0,-.018),names4[i],'x:piece:'+i,'',[0,-38])}
+  if(i>=idx){hit(a.pick,'x:piece:'+i,names4[i],{drag:true})}
   onTable[i].visible=i<idx
  })
  jointAO.visible=idx>0
@@ -251,7 +251,7 @@ const assemblyStage={
    if(i!==S.part){S.broken=true;say('顺序不符，下一件应为'+names4[S.part],true);return}
    animatePiece(i,()=>{
     S.part++
-    if(S.part<3){refresh(false,false);return}
+    if(S.part<3){refresh(false,false);say(names4[i]+'已装入');return}
     const target=finish4[S.sets].position.clone()
     animate(410,k=>{joint4.position.copy(origin5).lerp(target,k);joint4.position.y+=.05*Math.sin(PI*k)},()=>{
      S.part=0;S.sets++
@@ -263,11 +263,11 @@ const assemblyStage={
   }
   if(t==='dock'){
    if(v==='arm'){
-    if(S.docked[i]){say('该臂已锁定');return}
+    if(S.docked[i]){say((i+1)+' 号臂已锁定，请选未对接的机械臂');return}
     S.held=i;S.lock=1;refresh(true,false);return
    }
    if(v==='port'){
-    if(S.held<0){say('先选择要对接的机械臂');return}
+    if(S.held<0){say('先选 '+(p.arm+1)+' 号机械臂，再选切口',true);return}
     if(i!==p.arm||S.held!==p.arm){this.assess(false,false);return}
     portals[i].p.visible=portals[i].mark.visible=true
     animate(847,k=>poseRail(i,'dock',k*.94),()=>{S.lock=2;refresh(true)});return

@@ -101,7 +101,7 @@ function wrapProgress(i,u,gather=0){
 
 // A continuous surface with pressed seams, a sagging hem, and side flaps.
 // The two raised points spread apart, the middle lands first, then the front and sides fall.
-const drapeBlue=mat(0x225cd7,.9,0)
+const drapeBlue=mat(0x3b6fa6,.93,0)
 drapeBlue.side=T.DoubleSide;drapeBlue.bumpMap=maps.map016;drapeBlue.bumpScale=.00036
 drapeBlue.vertexColors=true
 const gownGroup=group(film.root);gownGroup.name='一次性手术衣 · 整组覆盖'
@@ -230,18 +230,18 @@ const filmStage={
  },
  drop(cmd,h){
    if(S.drag>.097||h?.cmd===cmd){const [,v,k]=cmd.split(':');this.action(v,Number(k))}
-  else {refresh(false,false);say('向下拖动或点击操作',true)}
+  else {refresh(false,false);say('拖动距离不够，请再向下拖动',true)}
  },
  action(v,i){
   if(v==='pass')return this.skip()
   if(!S.watched){openVideo(0,true);return}
   if(v==='submit'){
-   if(!readyGown()){say(!S.wrapped?'请先套透明膜':'还需盖好蓝色无菌布',true);return}
+   if(!readyGown()){say(!S.wrapped?'还有机械臂未套膜，先逐臂套好':'先盖蓝色无菌布，再提交',true);return}
    addEvent('机械臂无菌防护',20,activeArms()+' 条机械臂逐臂套膜，整组蓝色无菌布覆盖正确')
    finishStage('已完成套膜与整组覆盖');return
   }
   if(v==='fit'&&!canFit(i)){
-   say(S.sleeved[i]?'该臂已套膜，无需重复':'请选择待套膜的机械臂',true);return
+   say(S.sleeved[i]?(i+1)+' 号臂已套膜，请选其他机械臂':'请选择未套膜的机械臂',true);return
   }
   if(v==='fit'||v==='cover'&&S.step===1){
    const fit=v==='fit',start=S.drag,last=fit&&sleevesDone()===activeArms()-1
@@ -252,9 +252,9 @@ const filmStage={
    },()=>{
     if(fit){S.sleeved[i]=true;S.wrapped=S.sleeved.every(Boolean);if(S.wrapped)S.step=1}
     else{S.covered=true;S.step=2}
-    S.drag=0;S.animating='';tone();refresh(last)
+    S.drag=0;S.animating='';tone();refresh(last);say(fit?(i+1)+' 号臂已套膜'+(last?'，前端已收拢':''):'蓝布已覆盖，检查后提交')
    })
-  }else if(v==='cover')say('请先给每一条使用中的机械臂套膜',true)
+  }else if(v==='cover')say(S.covered?'蓝布已盖好，检查后提交':'还有机械臂未套膜，先逐臂套好',true)
  },
  skip(){addEvent('机械臂无菌防护',0,'未完成覆盖与提交','omit');S.skipped=true;finishStage('未提交，按跳过处理')},
  leave(){S.animating='';S.drag=0;gownGroup.visible=false;collarPull.forEach(r=>r.visible=false)},

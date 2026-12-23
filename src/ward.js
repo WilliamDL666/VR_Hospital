@@ -27,7 +27,7 @@ model(sterileAssist,'B11',.112,0,-.046,PI)
 const patientTeam=group(filmRoom);patientTeam.name='床侧协作'
 const surgeon=crew(patientTeam,'Doctor',-.915,.964,2.05,.46)
 const assistant=crew(patientTeam,'Nurse',-.946,-.39,1.17,.96)
-const instructor=crew(supplyRoom,'Nurse',-1.011,-.991,.41,.136)
+const instructor=crew(supplyRoom,'Nurse',1.19,-1.36,-1.29,.136)
 instructor.name='带教护士 · 物品读签'
 barrier(instructor,.524,.495)
 const coachZone=zone(instructor,'带教护士',.462,1.52,.38,0,.86,.053)
@@ -53,7 +53,7 @@ for(const [j,dist] of [[-1,1.393],[1,1.29]]){
 }
 const wallSupply=group(supplyRoom);wallSupply.name='两侧储物区'
 const spareSteel=steel22.clone()
-add(wallSupply,spareSteel,-3.247,0,-1.254);spareSteel.rotation.y=PI/2
+add(wallSupply,spareSteel,-1.12,0,3.36);spareSteel.rotation.y=PI;barrier(spareSteel,.97,.55)
 const labelsWall=group(wallSupply,3.521,0,.71);labelsWall.rotation.y=-PI/2
 fixedSign(labelsWall,0,2.499,0,'器 械 识 别 区',1.25,.175)
 fixedSign(supplyRoom,0,2.515,-3.60,'物 品 领 取 区',1.342,.18)
@@ -62,6 +62,8 @@ fixedSign(filmRoom,-2.635,2.32,-3.551,'体 位 垫 放 置 柜',1.31,.168)
 const coverTable=steelTable(filmRoom,-1.67,-1.78,1.14,.752,.959)
 coverTable.name='无菌套准备台'
 const bedCart=model(filmRoom,'BedCart',-1.075,0,-2.776,0,.973);bedCart.name='体位用品推车'
+// Two steel finishes share the deck plane in this model. The polished sheet wins the depth test.
+bedCart.traverse(o=>{if(o.isMesh&&/铬钢/.test(o.material.name)){o.material=o.material.clone();Object.assign(o.material,{polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2})}})
 const coveredTable=group(coverTable,0,.965,0)
 const monitorDoc=group(suite,2.74,0,-3.526)
 fixedSign(monitorDoc,0,1.426,0,'不 锈 钢 推 车',.89,.124)

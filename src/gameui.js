@@ -57,6 +57,7 @@ function helpScreen(){
 }
 function renderUI(){
  let s=''
+ if(screen){clearTimeout(feedbackTimer);msg.className=''}
  if(screen==='cases')s=caseScreen()
  else if(screen==='levels')s=levelsScreen()
  else if(screen==='scores')s=scoreScreen()
@@ -66,7 +67,7 @@ function renderUI(){
  else if(screen==='inventory'||screen==='check'){
   const review=screen==='check'
   const q=hud.querySelector('.scroll')?.scrollTop||0
-  s=modal(review?'核对推车':'任务清单',C.name+'　·　已放 '+sumArray(S.cart)+' 件　已读签 '+sumArray(S.scanned)+' 件'+(S.held>=0?'　手中物品尚未入车':''),stockList(false),'<small class="grow">'+(review?'按当前车内物品计分，未读签的物品不计入正确数量。':'点名称查看货位。数量由你判断。')+'</small>'+btn('close','继续备物')+(review?btn('submitGoods','确认领取','primary'):btn('locate:check:0','核对推车','primary')),'large')
+  s=modal(review?'核对推车':'任务清单',C.name+'　·　已放 '+sumArray(S.cart)+' 件　已读签 '+sumArray(S.scanned)+' 件'+(S.held>=0?'　手中物品尚未入车':''),stockList(false),'<small class="grow">'+(review?'按当前车内物品计分，少拿、多拿、漏读都可以提交。':'点名称可定位货位。差额一栏为“齐”表示数量相符且全部读签。')+'</small>'+btn('close','继续备物')+(review?btn('submitGoods','确认领取','primary'):btn('locate:check:0','核对推车','primary')),'large')
   hud.innerHTML=s;hud.querySelector('.scroll').scrollTop=q;layoutPins();drawXR();invalidate();return
  }else if(screen==='film'){drawVideo();return}
  else if(screen==='reference')s=referenceModal()
