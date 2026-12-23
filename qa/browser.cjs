@@ -9,7 +9,7 @@ async function open(w=1440,h=810,pack=process.argv.includes('--release'),hooks){
  p.on('console',m=>{let msg=m.text();if(m.type()==='error'){console.log('ERR',msg.slice(0,470),m.location()?.lineNumber);errors.push(msg.slice(0,350))}if(m.type()==='warning'&&!msg.includes('GPU stall')&& !msg.includes('performance caveat'))console.log('WARN',msg.slice(0,200))})
  if(hooks)await hooks(p)
  let file=typeof pack==='string'?pack:pack?release:path.join(dir,'dev','index.html')
- try{await p.goto(pathToFileURL(file).href+(pack?'':'#qa'),{timeout:120000})
+ try{await p.goto(file.startsWith('http://127.0.0.1:')?file:pathToFileURL(file).href+(pack?'':'#qa'),{timeout:120000})
  await p.waitForFunction(()=>document.getElementById('load')?.hidden||document.getElementById('load')?.textContent.includes('未能启动'),null,{timeout:135000})
  if(!await p.evaluate(()=>document.getElementById('load').hidden))throw Error(await p.locator('#load').innerText())
  }catch(e){await br.close();throw e}

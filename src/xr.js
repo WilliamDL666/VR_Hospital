@@ -500,9 +500,13 @@ detectXR()
 navigator.xr?.addEventListener?.('devicechange',detectXR)
 async function startVR(){
  if(isXR()||xrRequesting)return
- if(!navigator.xr||!isSecureContext||canPresentVR===false){detectXR();back=screen;menu('vrHelp');return}
+ const pc=window.pcvrPlayer
+ if(!navigator.xr||!isSecureContext||canPresentVR===false&&!pc){
+  if(pc?.active){pc.failed();return}
+  detectXR();back=screen;menu('vrHelp');return
+ }
  xrRequesting=true
- let session=null
+ let session=null,entered=false
  try{
   session=await navigator.xr.requestSession('immersive-vr',{requiredFeatures:['local-floor'],optionalFeatures:['bounded-floor']})
   finishFlight();createXRBoard();xrFrames=0;xrPinned=false;xrStamp='';xrPose={eye:camera.position.clone(),aim:camTarget.clone()}
@@ -520,15 +524,18 @@ async function startVR(){
     if(current>=0&&S&&!S.done&&!videoOpen){const k=screen;clearTargets();lesson.show(true);screen=k}
     else if(xrPose)cameraAt(xrPose.eye,xrPose.aim,viewFov)
     if(!videoOpen)renderUI();invalidate(3)
+    if(entered)pc?.end()
    })
   },{once:true})
-  renderer.xr.setFramebufferScaleFactor(.91)
+  renderer.xr.setFramebufferScaleFactor(pc?.scale??.91)
   await renderer.xr.setSession(session)
   if(screen==='help')closeMenu()
   if(!screen&&lesson&&!S?.done){clearTargets();lesson.show(true)}
   drawXR()
+  entered=true;pc?.entered()
  }catch(e){
   if(session)await session.end().catch(()=>{})
+  if(pc?.active){pc.failed(e);return}
   back=screen;menu('vrHelp')
  }finally{xrRequesting=false}
 }

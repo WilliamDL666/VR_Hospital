@@ -1,0 +1,60 @@
+<style>
+#pcvr,#pcvr *{box-sizing:border-box}
+#pcvr{--ice:#73edda;position:fixed;inset:0;z-index:500;display:flex;flex-direction:column;justify-content:space-between;background-color:#0d2635;background-image:linear-gradient(90deg,rgba(6,26,40,.99),rgba(9,33,49,.93) 25%,rgba(11,37,53,.68) 47%,rgba(10,34,49,.01) 80%),var(--photo,none);background-size:cover;background-position:center;color:#f3fbff;text-align:left;overflow:auto;padding:4.6vh 5.9vw;font:500 clamp(14px,1.18vw,22px)/1.55 "Microsoft YaHei UI","Microsoft YaHei",sans-serif;letter-spacing:normal;pointer-events:auto}
+#pcvr[hidden],#pcvr [hidden]{display:none!important}
+#pcvr header,#pcvr .brand,#pcvr .pcstate,#pcvr .line,#pcvr .actions,#pcvr button,#pcvr .toggle,#pcvr .quality,#pcvr .caption{display:flex;align-items:center}
+#pcvr header,#pcvr .pcstate,#pcvr .quality{justify-content:space-between}
+#pcvr header{margin-bottom:2.7vh;gap:10px}
+#pcvr .brand{gap:.65em;font-size:1.32em;font-weight:700}
+#pcvr .badge{font-weight:600;letter-spacing:.06em;background:#092838d6;border:1px solid #c6e7fc45;padding:.4em 1.05em;border-radius:2em;color:#f3fcff;font-size:.87em}
+#pcvr .brand svg{color:var(--ice);width:1.48em;height:1.48em}
+#pcvr .core{width:min(30em,47vw);margin:1.7vh 0}
+#pcvr .caption{gap:.78em;color:var(--ice);font-weight:600;letter-spacing:.16em;font-size:.84em}
+#pcvr .caption:before{content:'';background:var(--ice);width:2.6em;height:2px}
+#pcvr h1{font-family:inherit;color:white;font-size:clamp(34px,min(3.55em,6.3vh),78px);font-weight:700;line-height:1.19;margin:.27em 0 .38em;letter-spacing:.015em}
+#pcvr .pcstate{padding:.65em .05em;border-bottom:1px solid #b6d5e02b;gap:1em;font-size:1.04em}
+#pcvr .line{gap:.7em;font-weight:600}
+#pcvr svg{width:1.4em;height:1.4em;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round;color:#bad1df}
+#pcvr output{font-size:.94em;color:#d4e1eb}
+#pcvr output:before{content:'';display:inline-block;vertical-align:.1em;width:.44em;height:.44em;background:currentColor;border-radius:50%;margin-right:.65em}
+#pcvr output.ok{color:var(--ice)}
+#pcvr .quality{margin:1em 0 0;font-size:.96em;color:#c7dae6}
+#pcvr .toggle{padding:3px;border:1px solid #81b6ce5c;border-radius:.61em;background:#0c2839ce}
+#pcvr button{font:inherit;cursor:pointer;border:none;border-radius:.56em;justify-content:center;box-shadow:none;min-height:0;transition:background-color .15s}
+#pcvr .toggle button{color:#cbe8f7;background:transparent;font-size:.96em;padding:.22em 1.06em;border-radius:.46em}
+#pcvr .toggle button[aria-pressed=true]{font-weight:700;color:#c8fff6;background:#22555c}
+#pcvr .toggle button:hover{background:#32596a}
+#pcvr button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+#pcvr p{font:inherit;line-height:1.63;color:#c4dce8;margin:.85em 0 1em;min-height:3.3em;max-width:none}
+#pcvr .actions{gap:.9em}
+#pcvr .actions button{font-weight:650;font-size:1.14em;min-height:3.05em;gap:.55em;white-space:nowrap}
+#pcvr .main{flex:1;color:#063237;background:var(--ice)}
+#pcvr .main svg{color:inherit}
+#pcvr .main:hover{background:#a4ffef}
+#pcvr .main:disabled{cursor:wait;opacity:.64}
+#pcvr .minor{background:#112e42bd;color:#f2fcff;border:1px solid #98b9c666;padding:0 1.28em}
+#pcvr .minor:hover{background:#28516a}
+#pcvr footer{display:flex;flex-wrap:wrap;gap:.7em 1.7em;color:#bdd3de;font-size:.89em;margin-top:2vh}
+#pcvr footer b{color:#f4ffff;font-weight:650;padding-right:.5em}
+@media(max-height:660px){#pcvr{font-size:14px;padding:3.2vh 5vw}#pcvr h1{font-size:clamp(27px,5.4vh,42px)}#pcvr .pcstate{padding:.39em 0}#pcvr header{margin-bottom:0}#pcvr footer{margin-top:0}}
+@media(max-width:800px){#pcvr .core{width:min(98%,430px)}#pcvr{background-position:72% center;background-image:linear-gradient(90deg,#092438fa,#0a283cd9 72%,#0a283c44),var(--photo,none)}#pcvr .badge{font-size:.74em}}
+</style>
+<div id="pcvr" role="dialog" aria-modal="true" aria-labelledby="pcvr-title">
+<header>
+<div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M10 2h12v8h8v12h-8v8H10v-8H2V10h8zM2 16h8l3-4 5 8 3-4h9"/></svg>手术护理实训</div>
+<span class="badge">PICO　/　PC VR</span>
+</header>
+<div class="core">
+<div class="caption">机器人辅助手术</div>
+<h1 id="pcvr-title">连接头显</h1>
+<div class="pcstate"><span class="line"><svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4M8 11q4-4 8 0m-6 2q2-2 4 0"/></svg>PICO 互联</span><output id="pcvr-pico">检测中</output></div>
+<div class="pcstate"><span class="line"><svg viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7Zm0 20V12m-9-5 9 5 9-5M7.5 4.5l9 5v5"/></svg>SteamVR</span><output id="pcvr-steam">检测中</output></div>
+<div class="pcstate"><span class="line"><svg viewBox="0 0 24 24"><path d="M4 5h16q2 0 2 3v9q0 2-3 2h-2q-2 0-3-2l-2-2-2 2q-1 2-3 2H5q-3 0-3-2V8q0-3 2-3Z"/><circle cx="7.5" cy="11.5" r="2.15"/><circle cx="16.5" cy="11.5" r="2.15"/></svg>VR 头显</span><output id="pcvr-xr">等待连接</output></div>
+<div class="quality"><span>头显画质</span><div class="toggle" role="group" aria-label="头显画质"><button id="pcvr-low" aria-pressed="true">流畅</button><button id="pcvr-high" aria-pressed="false">清晰</button></div></div>
+<p id="pcvr-hint" role="status">请戴上头显，在「PICO 互联」中连接这台电脑，然后启动 SteamVR。</p>
+<div class="actions">
+<button id="pcvr-go" class="main" disabled><svg viewBox="0 0 24 24"><path d="M5 3v18l15-9z"/></svg><span id="pcvr-label">载入中</span></button>
+<button id="pcvr-desktop" class="minor" disabled>键鼠预览</button>
+</div></div>
+<footer><span><b>左摇杆</b>移动</span><span><b>右摇杆</b>转向</span><span><b>扳机</b>操作</span><span><b>握键</b>放回</span></footer>
+</div>
