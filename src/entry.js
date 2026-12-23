@@ -49,60 +49,164 @@ function intakePart(name,parent=changingRoom,origin){
  return root
 }
 intakePart('intakeShell');intakePart('entry');intakePart('front')
-// Same brushed rails, recessed glazing, toe plates and powder coat as the OR.
-// Each leaf moves independently. The passage remains physically open.
+// Finishes shared by the staff entrance and the two changing rooms.
 const doorCoat=mat(0x6998a1,.48,.045),doorReveal=mat(0x2e505b,.45,.18)
 const doorGlass=mat(0x446a79,.22,.24),doorJamb=mat(0xdce6e6,.49,.12)
-function intakeDoor(parent,width,height,side,title=''){
- const double=!title,span=double?2*width:width
- const frame=group(parent),leaves=[]
+// Staff entrance. The single leaf parks in the right wall, on the room
+// side of the fixed readers. All dimensions and travel are in metres.
+const staffGate={half:1.095,travel:2.15,z:3.082}
+function makeStaffEntrance(){
+ const base=group(changingRoom,0,0,staffGate.z),frame=group(base),leaf=group(base)
+ base.name='手术部 · 工作人员入口'
+ leaf.name='医用单扇右移门'
+ const a=staffGate.half,H=2.408,halfDepth=.034,wx=-.435,wy=1.585
+ const metal=mat(0xc4d0d3,.33,.67),edge=mat(0x96a8ad,.39,.52),seal=mat(0x24383c,.68,.025)
+ const paint=mat(0x66aeb3,.395,.11)
+ // Extrude the panel around an actual vision opening and fit concentric
+ // stainless trims and glazing gaskets on both faces.
+ function contour(Shape,x,y,w,h,r){
+  const p=new Shape(),l=x-w/2,t=y+h/2,b=y-h/2,d=x+w/2
+  p.moveTo(l+r,b);p.lineTo(d-r,b);p.absarc(d-r,b+r,r,-PI/2,0,false)
+  p.lineTo(d,t-r);p.absarc(d-r,t-r,r,0,PI/2,false)
+  p.lineTo(l+r,t);p.absarc(l+r,t-r,r,PI/2,PI,false)
+  p.lineTo(l,b+r);p.absarc(l+r,b+r,r,PI,PI*1.5,false)
+  p.closePath();return p
+ }
+ const aperture=(Shape,extra=0)=>contour(Shape,wx,wy,.528+2*extra,.617+2*extra,.065+extra)
+ function plate(outline,cut,half,bevel,material,name){
+  if(cut)outline.holes.push(cut)
+  const geo=new T.ExtrudeGeometry(outline,{depth:2*(half-bevel),bevelEnabled:true,bevelThickness:bevel,bevelSize:bevel,bevelSegments:3,curveSegments:8})
+  geo.translate(0,0,bevel-half)
+  const mesh=add(leaf,new T.Mesh(geo,material));mesh.name=name
+  mesh.receiveShadow=mesh.castShadow=true
+  return mesh
+ }
+ const body=plate(contour(T.Shape,0,1.22,a*2-.012,H-.012,.006),aperture(T.Path,.024),halfDepth,.005,paint,'烤漆门板')
+ const uv=body.geometry.attributes.uv,xyz=body.geometry.attributes.position
+ for(let i=0;i<xyz.count;i++)uv.setXY(i,.5+xyz.getX(i)/(2*a),xyz.getY(i)/H)
+ // Soft falloff at the recessed frame, powder-coated face and window reveals.
+ paint.map=tex(768,840,(g,w,h)=>{
+  const wash=g.createLinearGradient(0,0,w*.36,h)
+  for(const [t,c] of [[0,'#d6dfdf'],[.3,'#fcffff'],[.6,'#f5fafa'],[1,'#d4dcdc']])wash.addColorStop(t,c)
+  g.fillStyle=wash;g.fillRect(0,0,w,h)
+  const penumbra=g.createLinearGradient(0,0,w,0)
+  for(const [t,c] of [[0,.29],[.012,.11],[.055,0],[.949,0],[.986,.08],[1,.29]])penumbra.addColorStop(t,'rgba(27,49,54,'+c+')')
+  g.fillStyle=penumbra;g.fillRect(0,0,w,h)
+  g.shadowColor='#152c3fa8';g.shadowBlur=6;g.shadowOffsetY=3;g.fillStyle='#b5c0c0'
+  g.beginPath();g.roundRect((.5+(wx-.293)/(2*a))*w,(1-(wy+.338)/H)*h,.586*w/(2*a),.676*h/H,32);g.fill()
+ })
+ plate(aperture(T.Shape,.041),aperture(T.Path,.016),.038,.002,seal,'窗框密封边')
+ plate(aperture(T.Shape,.036),aperture(T.Path,.009),.043,.003,metal,'圆角不锈钢窗框')
+ plate(aperture(T.Shape,.011),aperture(T.Path),.037,.0015,seal,'内胶条')
+ const glass=mat(0x6d9dad,.16,.23)
+ glass.transparent=true;glass.opacity=.36;glass.depthWrite=false;glass.side=T.DoubleSide
+ const pane=add(leaf,new T.Mesh(new T.ShapeGeometry(aperture(T.Shape,.003),10),glass))
+ pane.name='观察窗玻璃';pane.renderOrder=2
+ const gleam=printed(leaf,.528,.617,wx,wy,.002,(g,w,h)=>{
+  g.beginPath();g.roundRect(0,0,w,h,.124*w);g.clip()
+  const sheen=g.createLinearGradient(0,0,w*.32,h)
+  for(const [t,c] of [[0,'#102f468c'],[.26,'#c6faff29'],[.3,'#ebffff60'],[.39,'#f5ffff3a'],[.395,'#e8ffff05'],[.73,'#3450690c'],[1,'#15405259']])sheen.addColorStop(t,c)
+  g.fillStyle=sheen;g.fillRect(0,0,w,h)
+  g.fillStyle='#f8ffff59';for(const y of [.78,.795])g.fillRect(0,h*y,w,2)
+ },384)
+ gleam.renderOrder=3
+ // The jamb has two lips and an unobstructed channel behind the outer wall.
  for(const s of [-1,1]){
-  const post=s*(span/2+.024)
+  const x=s*(a+.017)
+  for(const f of [-1,1]){
+   box(frame,.084,2.433,.099,x,1.216,f*.122,edge,.005)
+   box(frame,.02,2.422,.025,x-s*.034,1.211,f*.067,seal,.003)
+   box(frame,.071,2.434,.016,x,1.217,f*.177,metal,.005)
+  }
+ }
+ box(frame,.026,2.427,.138,-a-.013,1.213,0,seal,.004)
+ box(frame,2.28,.067,.287,0,2.451,0,seal,.007)
+ box(frame,2.416,.121,.065,0,2.48,.19,metal,.011)
+ box(frame,2.251,.008,.007,0,2.45,.222,doorReveal,.002)
+ box(frame,.238,.043,.029,0,2.49,.231,sealBlack,.012)
+ const lamp=new T.MeshBasicMaterial({color:0x8fe6f6})
+ box(frame,.147,.009,.005,0,2.49,.247,lamp,.002)
+ box(frame,2.185,.004,.276,0,.002,0,edge)
+ for(const f of [1,-1]){
+  const face=group(leaf);face.rotation.y=f<0?PI:0
+  const x=-f*(a-.152)
+  // Single kick plate and continuous impact rail. Brushing follows the rolling direction.
+  box(face,2*a-.021,.312,.007,0,.18,.036,metal,.003)
+  const kick=printed(face,2*a-.028,.305,0,.18,.040,(g,w,h)=>{
+   const ref=g.createLinearGradient(0,0,w,0)
+   for(const [t,v] of [[0,'#576770'],[.16,'#9eafb5'],[.42,'#cbd6d9'],[.73,'#96a5af'],[.94,'#becdd1'],[1,'#697780']])ref.addColorStop(t,v)
+   g.fillStyle=ref;g.fillRect(0,0,w,h)
+   for(let j=0;j<h;j++){g.fillStyle='rgba(250,255,255,'+(.037+.032*Math.sin(j*13.7))+')';g.fillRect(0,j,w,1)}
+  },1024)
+  kick.material.side=T.FrontSide
+  box(face,2*a-.021,.011,.01,0,.338,.036,edge,.002)
+  box(face,2*a-.017,.085,.011,0,.805,.037,edge,.004)
+  box(face,2*a-.021,.067,.014,0,.806,.042,metal,.005)
+  // A rounded return pull on the leading edge, with two circular mounting bosses.
+  for(const y of [.964,1.325]){
+   axial(face,V(x,y,.033),V(x,y,.04),.031,seal)
+   axial(face,V(x,y,.039),V(x,y,.055),.03,metal,.023)
+  }
+  pipe(face,[[.964,.05],[.964,.083],[.973,.102],[.994,.112],[1.043,.112],[1.246,.112],[1.295,.112],[1.316,.102],[1.325,.083],[1.325,.05]].map(([y,z])=>V(x,y,z)),.0165,chrome,'弧形拉手')
+  printed(face,.746,.179,.403*f,1.577,.035,(g,w,h)=>{
+   g.fillStyle='#f2ffff'
+   g.fillRect(.022*w,.411*h,.146*w,.18*h);g.fillRect(.0735*w,.198*h,.043*w,.611*h)
+   g.fillRect(.208*w,.06*h,2,.88*h)
+   lettersAt(g,'工作人员通道',.25*w,.325*h,.46*h,'#f6ffff','left',w*.73)
+   lettersAt(g,'S T A F F   O N L Y',.25*w,.787*h,.206*h,'#e5ffff','left',w*.71,500)
+  }).material.side=T.FrontSide
+  printed(face,.262,.071,x+.216*f,1.137,.035,(g,w,h)=>{
+   g.strokeStyle='#f1ffff';g.lineWidth=.094*h;g.lineJoin='round'
+   g.beginPath();g.moveTo(.06*w,h*.5);g.lineTo(w*.92,h*.5);g.lineTo(w*.804,h*.19);g.moveTo(w*.92,h*.5);g.lineTo(w*.804,h*.81);g.stroke()
+  },256).scale.x=f
+ }
+ fuse(leaf);fuse(frame)
+ return {leaf,lamp}
+}
+const staffEntrance=makeStaffEntrance()
+function lockerDoor(parent,width,height,side,title){
+ const frame=group(parent)
+ for(const s of [-1,1]){
+  const post=s*(width/2+.024)
   box(frame,.07,height+.014,.132,post,height/2,-.036,brushed,.008)
   box(frame,.019,height,.026,post-s*.034,height/2,.017,doorReveal,.003)
   box(frame,.016,.335,.011,post,1.64,.033,signal,.004)
  }
- box(frame,span+.265,.135,.17,0,height+.055,-.007,brushed,.017)
- box(frame,span+.155,.008,.008,0,height+.027,.081,doorReveal,.003)
+ box(frame,width+.265,.135,.17,0,height+.055,-.007,brushed,.017)
+ box(frame,width+.155,.008,.008,0,height+.027,.081,doorReveal,.003)
  box(frame,.184,.032,.048,0,height+.104,.081,sealBlack,.01)
  box(frame,.12,.004,.008,0,height+.098,.107,signal,.002)
- if(title){
-  fixedSign(frame,0,height+.286,.028,title,1.054,.177)
-  box(frame,.126,.206,.051,side*(width*.5+.196),1.117,.046,doorJamb,.015)
-  box(frame,.077,.076,.023,side*(width*.5+.196),1.134,.075,signal,.009)
- }
- for(const s of (double?[-1,1]:[side])){
-  const leaf=group(parent,double?s*width*.5:0,0,0),a=width,b=height-.023
-  leaf.name=title||'工作人员入口平移门'
-  const shell=group(leaf)
-  box(shell,a-.004,b,.066,0,height/2,0,doorReveal,.008)
-  for(const f of [1,-1]){
-   const face=group(shell);face.rotation.y=f<0?PI:0
-   box(face,a-.014,b-.012,.03,0,height/2,.032,doorCoat,.009)
-   box(face,a-.031,.258,.009,0,.164,.049,brushed,.004)
-   const hx=-s*f*(a*.5-.115),gx=s*f*.207
-   box(face,.246,.539,.018,gx,1.604,.052,brushed,.008)
-   box(face,.218,.508,.018,gx,1.604,.058,doorReveal,.007)
-   box(face,.197,.49,.01,gx,1.604,.065,doorGlass,.004)
-   box(face,.183,.009,.002,gx,1.838,.071,lightWall,.001)
-   for(const sign of [-1,1]){
-    const y=1.031+sign*.145
-    axial(face,V(hx,y,.045),V(hx,y,.058),.027,brushed)
-    axial(face,V(hx,y,.056),V(hx,y,.119),.013,brushed)
-   }
-   axial(face,V(hx,.857,.119),V(hx,1.205,.119),.016,brushed)
-   if(f>0)fixedSign(face,-s*(double?.152:.172),1.594,.057,double?(s<0?'自 动':'平 移'):title,double?.258:.463,.128)
+ fixedSign(frame,0,height+.286,.028,title,1.054,.177)
+ box(frame,.126,.206,.051,side*(width*.5+.196),1.117,.046,doorJamb,.015)
+ box(frame,.077,.076,.023,side*(width*.5+.196),1.134,.075,signal,.009)
+ const leaf=group(parent),a=width,b=height-.023
+ leaf.name=title
+ const shell=group(leaf)
+ box(shell,a-.004,b,.066,0,height/2,0,doorReveal,.008)
+ for(const f of [1,-1]){
+  const face=group(shell);face.rotation.y=f<0?PI:0
+  box(face,a-.014,b-.012,.03,0,height/2,.032,doorCoat,.009)
+  box(face,a-.031,.258,.009,0,.164,.049,brushed,.004)
+  const hx=-side*f*(a*.5-.115),gx=side*f*.207
+  box(face,.246,.539,.018,gx,1.604,.052,brushed,.008)
+  box(face,.218,.508,.018,gx,1.604,.058,doorReveal,.007)
+  box(face,.197,.49,.01,gx,1.604,.065,doorGlass,.004)
+  box(face,.183,.009,.002,gx,1.838,.071,lightWall,.001)
+  for(const sign of [-1,1]){
+   const y=1.031+sign*.145
+   axial(face,V(hx,y,.045),V(hx,y,.058),.027,brushed)
+   axial(face,V(hx,y,.056),V(hx,y,.119),.013,brushed)
   }
-  fuse(shell);leaves.push(leaf)
+  axial(face,V(hx,.857,.119),V(hx,1.205,.119),.016,brushed)
+  if(f>0)fixedSign(face,-side*.172,1.594,.057,title,.463,.128)
  }
- return leaves
+ fuse(shell)
+ return leaf
 }
-const entryBase=group(changingRoom,0,0,3.246)
-const entryLeaves=intakeDoor(entryBase,1.099,2.434,1)
 function intakeSide(side){
  const jamb=group(changingRoom,3.537*side,0,-2.987)
  jamb.rotation.y=-side*PI/2
- return intakeDoor(jamb,1.216,2.316,side,side<0?'男 更 衣 间':'女 更 衣 间')[0]
+ return lockerDoor(jamb,1.216,2.316,side,side<0?'男 更 衣 间':'女 更 衣 间')
 }
 const scanBeam=intakePart('scan')
 const personalShoes=intakePart('homeShoes'),entryClogs=intakePart('pair',changingRoom,[-2.62,1.16,2.615])
@@ -230,7 +334,7 @@ function poseIntake(dt=0){
 function showChanging(){
  initEntryHands()
  filmRoom.visible=supplyRoom.visible=bg.visible=false;changingRoom.visible=true
- fly([0,1.52,5.458],[0,1.204,3.235],63,true);poseIntake();renderUI()
+ fly([0,1.52,5.458],[0,1.306,3.15],70,true);poseIntake();renderUI()
 }
 function leaveIntake(){
  changingRoom.visible=intakePalm.visible=intakeAnchor.visible=false
@@ -422,10 +526,11 @@ function nextChange(i,t,carrier){
  }
  if(i===0){
   scanBeam.visible=!t.index
-  animate(1160,k=>{
-   scanBeam.position.y=mix(-.084,.088,clamp(k*2.99))
-   const u=sm((k-.227)/.773)
-   entryLeaves.forEach((leaf,j)=>leaf.position.set((j*2-1)*(.5495+1.028*u),0,-.181*u))
+  animate(1670,k=>{
+   scanBeam.position.y=mix(-.084,.088,clamp(k*10))
+   const u=clamp((k-.087)/.913)
+   staffEntrance.lamp.color.setHex(u>0?0x61ffc1:0x8fe6f6)
+   staffEntrance.leaf.position.x=staffGate.travel*u
   },()=>{scanBeam.visible=false;done()})
  }else if(i===1||i===5){
   entryCarrier=carrier??0;intakeGoods=i===1?entryClogs:foldedUniforms[t.index]

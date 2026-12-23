@@ -2,7 +2,7 @@
 
 **本轮请直接改场景和交互，提交可玩的版本、前后对比图和测试记录。** 项目已交付两种术式、两个岗位的 Web / WebXR 游戏，现阶段重点是让玩家能看清、拿对、放准，操作时能立刻知道发生了什么。
 
-仓库 [WilliamDL666/VR_Hospital](https://github.com/WilliamDL666/VR_Hospital) ｜ 本轮基线 `codex/webxr-docking-r31`（R33 更新） ｜ 建议工作分支 `claude/webxr-scene-interaction`。如果使用随附源码包，请以包内 `src/launch.js`、`src/grip.js`、`src/film.js` 为准。默认分支及 `claude/env-realism` 是旧 Unity 工程。请先确认存在 Three.js 及 WebXR 源码，再开始改动。
+仓库 [WilliamDL666/VR_Hospital](https://github.com/WilliamDL666/VR_Hospital) ｜ 本轮基线 `codex/webxr-docking-r31`（R34 更新） ｜ 建议工作分支 `claude/webxr-scene-interaction`。如果使用随附源码包，请以包内 `src/launch.js`、`src/grip.js`、`src/film.js` 为准。默认分支及 `claude/env-realism` 是旧 Unity 工程。请先确认存在 Three.js 及 WebXR 源码，再开始改动。
 
 ## 先交付一个可验收的备物间
 
