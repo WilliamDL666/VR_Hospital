@@ -100,7 +100,14 @@ function heldObject(obj,size=.19,angle=-.16){
  if(hand.parent!==parent)parent.add(hand)
  const obj2=normalizeItem(obj,size,size*.67,size)
  hand.add(obj2);hand.visible=true;hand.position.set(.164,-.104,-.457);hand.rotation.set(.325,angle,.085)
- if(control){hand.position.set(0,.028,-.171);hand.rotation.set(.43,angle,0)}
+ if(control){
+  hand.position.set(0,.028,-.171);hand.rotation.set(.43,angle,0)
+  if(current===1||current===3||current===4){
+   hand.rotation.set(.21,-.18,0)
+   const proto=obj2.children[0].children[0],shaft=proto.userData.shaft
+   if(shaft)obj2.userData.shaftGrip=obj2.worldToLocal(proto.localToWorld(V().copy(shaft)))
+  }
+ }
  obj2.traverse(o=>{o.castShadow=false;o.receiveShadow=false})
 }
 const glowLights=film.controllers.map(c=>{

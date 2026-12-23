@@ -56,7 +56,7 @@ function simulate(){
    const v=xrPanelValues(),all=[v.title,v.lead,v.detail,...v.list.map(o=>o.label),...v.navbar.map(o=>o.label)]
    const bad=all.find(s=>words.test(s||''));ok('用语 '+op+'-'+n+' '+(bad||''),!bad)
    if(op===0&&n===7){at=still();for(const c of ['x:tray','x:lead:4','x:plug:4'])doAction(c);ok('接线时视点不动',S.linked[4]&&still()===at)}
-   if(op===0&&n===2){at=still();doAction('x:fit:2');doAction('x:fit:0');ok('套膜时视点不动',S.sleeved[2]&&still()===at)}
+   if(op===0&&n===2){at=still();doAction('x:takeDrape');doAction('x:fit:2');doAction('x:takeDrape');doAction('x:fit:0');ok('套膜时视点不动',S.sleeved[2]&&still()===at)}
    if(op===0&&n===6){at=still();doAction('x:button:0');ok('按键时视点不动',S.step===1&&still()===at);photo('xr-keys')}
    if(op===0&&n===3)photo('xr-trocar')
   }}

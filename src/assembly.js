@@ -136,6 +136,7 @@ function assemblyPhase(){return S.plan[Math.min(S.plan.length-1,S.step)]}
 // The recess and its hit test share the assembly coordinate system.
 const buildPad=group(assembly,origin5.x-.034,.003,origin5.z)
 const padBase=box(buildPad,.328,.004,.135,0,0,0,mat(0x1b5361,.72),.002)
+const seatTarget=zone(buildPad,'戳卡装配区',.338,.083,.154,0,.035,0)
 const padEdge=mat(0x88eff2,.52)
 for(const side of [-1,1]){
  box(buildPad,.319,.002,.003,0,.003,side*.064,padEdge)
@@ -184,10 +185,17 @@ function previewTip(cmd){
  tipView.forEach((v,j)=>{const on=!!show&&i===j;if(on!==v.visible){v.visible=on;invalidate()}})
 }
 function assemblyTable(){
- const idx=S.part
+ const idx=S.part,carried=isXR()?S.held:-1
  clearPieces5()
- pieces.forEach((a,i)=>{a.g.visible=a.shadow.visible=a.l.visible=i>=idx
-  if(i>=idx){hit(a.pick,'x:piece:'+i,names4[i],{drag:true})}
+ padBase.material.color.setHex(carried>=0?0x087e7c:0x1b5361)
+ if(carried>=0){
+  const part=tinyClone(pieces[carried].item)
+  part.rotation.z=-PI/2
+  carryItem(part,carried===1?.069:.185)
+  hit(seatTarget,'x:seatPiece','装入戳卡装配区')
+ }
+ pieces.forEach((a,i)=>{a.g.visible=a.shadow.visible=a.l.visible=i>=idx&&i!==carried
+  if(i>=idx&&carried<0){hit(a.pick,'x:piece:'+i,names4[i],{drag:true})}
   onTable[i].visible=i<idx
  })
  jointAO.visible=idx>0
@@ -211,6 +219,7 @@ const assemblyStage={
   if(S.inserting)return '医生放置戳卡，观察自动演示'
   if(S.autoDock)return '观察 1、2、3 号机械臂自动对接'
   const p=assemblyPhase(),t=p.kind
+  if(t==='assemble'&&isXR())return '戳卡 '+(S.sets+1)+' / '+activeArms()+'　'+(S.held<0?'扳机拿起零件　·　已装 '+S.part+' / 3 件':'手持'+names4[S.held]+'　·　对准装配区再扣扳机')
   if(t==='assemble')return '组装戳卡　'+(S.sets+1)+' / '+activeArms()+' 组　·　已接入 '+S.part+' / 3 件'
   if(t==='dock')return ['选择 '+(p.arm+1)+' 号臂对接戳卡','点选腹部已放置的戳卡','按下支架杆','将套管翼片卡入夹座','松开支架杆，检查锁定','按小臂按钮，确认蓝灯'][S.lock]
   if(t==='white')return '在镜头控制头上完成白平衡校准'
@@ -296,11 +305,25 @@ const assemblyStage={
 
  action(v,i,ctx={}){
   const p=assemblyPhase(),t=p.kind,n=activeArms()
-  if(v==='return'){S.held=-1;S.lock=0;refresh(true,false);return}
+  if(v==='return'){S.held=-1;S.lock=0;refresh(!isXR()||t==='dock',false);return}
   if(t==='quiz')return handleQuiz(p.quiz,v,i,()=>this.next())
-  if(t==='assemble'&&v==='piece'){
-   if(ctx.source==='screen'||ctx.source==='key'||ctx.source==='xr'){say('请将零件拖入下方装配区');return}
-   if(i!==S.part){S.broken=true;speak('对不起，装错了');say('顺序不符，下一件应为'+names4[S.part],true);return}
+  if(t==='assemble'&&(v==='piece'||v==='seatPiece')){
+   if(isXR()){
+    if(v==='piece'){
+     if(S.held>=0||!Number.isInteger(i)||i<S.part||!pieces[i])return
+     S.held=i;refresh(false,false);return
+    }
+    if(S.held<0||!hand.visible)return
+    i=S.held;S.held=-1
+    const at=localPoint(assembly,hand.getWorldPosition(V()))
+    hideHeld()
+    pieces[i].g.position.copy(at);pieces[i].g.visible=true
+   }else if(v==='seatPiece'||ctx.source==='screen'||ctx.source==='key'||ctx.source==='xr'){say('请将零件拖入下方装配区');return}
+   if(i!==S.part){
+    S.broken=true
+    if(isXR())refresh(false,false)
+    speak('对不起，装错了');say('顺序不符，下一件应为'+names4[S.part],true);return
+   }
    animatePiece(i,()=>{
     S.part++
     if(S.part<3){refresh(false,false);say(names4[i]+'已装入');return}
@@ -352,21 +375,31 @@ const assemblyStage={
     }
     if(i!==0){this.assess(false,false);return}
     const tip=world(guardAt),home=protector.position.clone()
+    const start=isXR()&&hand.visible?localPoint(instruments,hand.getWorldPosition(V())):home
+    if(isXR())hideHeld()
     protector.visible=true
-    animate(646,k=>{protector.position.copy(home).lerp(localPoint(instruments,tip),k);protector.position.y+=Math.sin(PI*k)*.044},()=>{
+    animate(646,k=>{protector.position.copy(start).lerp(localPoint(instruments,tip),k);protector.position.y+=Math.sin(PI*k)*.044},()=>{
      protector.position.copy(home);this.assess(true,false)
     });return
    }
-   S.held=i;refresh(true);return
+   S.held=i;refresh(!isXR());return
   }
   if(v==='mount'&&S.held>=0){
    const ok=i===p.arm&&S.held===p.id
    if(!ok){this.assess(false,false);return}
+   const start=isXR()&&hand.visible?localPoint(connectors[i].parent,hand.getWorldPosition(V())):null
+   if(start)hideHeld()
    S.mounts[i]=p.id;updateMounts(S.mounts)
    const obj=connectors[i],target=armPoint(i,.313)
-   fly(target.clone().add(V(i>1?.42:-.416,.23,.648)),target,49,true)
+   if(!isXR())fly(target.clone().add(V(i>1?.42:-.416,.23,.648)),target,49,true)
    const slide=film.controllers[i].motor
-   animate(903,k=>{obj.position.y=.147*(1-k);obj.position.z=.078*(1-sm(k/.49));slide.position.y=.037*(1-k)},()=>this.assess(true,false))
+   const rest=obj.position.clone(),inlet=V(rest.x,.147,.078)
+   animate(start?1090:903,k=>{
+    const u=start?clamp((k-.36)/.64):k
+    obj.position.set(rest.x,.147*(1-u),.078*(1-sm(u/.49)))
+    if(start&&k<.36)obj.position.copy(start).lerp(inlet,sm(k/.36))
+    slide.position.y=.037*(1-u)
+   },()=>this.assess(true,false))
   }
  },
  assess(ok,skip){
@@ -392,7 +425,7 @@ const assemblyStage={
   const t=assemblyPhase().kind
   if(t==='quiz')return this.action('pass')
   if(t==='assemble'){
-   S.part=0;S.sets=activeArms()
+   S.held=-1;hideHeld();S.part=0;S.sets=activeArms()
    return insertPorts(()=>this.assess(false,true))
   }
   this.assess(false,true)
@@ -402,7 +435,7 @@ const assemblyStage={
   if(S.inserting||S.autoDock)return dockBar('<strong>演示进行中</strong>')
   if(t==='quiz')return quizMarkup(p.quiz)
   const v=btn('lesson:2',ico('play')+'操作视频'),skip=btn('pass','跳过此项','minor')
-  if(t==='assemble')return dockBar(btn('info:trocar','装配图')+'<small>'+(isXR()?'按住扳机拖入装配区，松开装入':'将零件拖入下方装配区')+'</small>'+skip)
+  if(t==='assemble')return dockBar(btn('info:trocar','装配图')+'<small>'+(isXR()?S.held<0?'按扳机拿起零件':'对准装配区再扣扳机':'将零件拖入下方装配区')+'</small>'+skip)
   if(t==='dock')return dockBar(v+skip+(S.lock===1?btn('x:return','取消选择'):S.lock>1?btn('x:latch',['','','按下支架杆','卡入翼片','松开锁定','按小臂键'][S.lock],'primary'):'<small>先选机械臂，再点戳卡</small>'))
   if(t==='white'||t==='target')return dockBar(v+btn('info:lens','按键图')+skip+'<small>在控制头上操作</small>')
   let text=S.held<0?'':S.held===9?'尖端保护器':S.held===8?'内窥镜':gearNames[S.held]

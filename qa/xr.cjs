@@ -92,11 +92,12 @@ function simulate(){
   tap('x:aperture');ok('jaw closure',S.aperture===0);tap('x:aperture')
   tap('x:full');ok('whole tool',S.detail==='full');tap('x:tip')
   screenshot('xr-tools')
-  squeeze(right);ok('return ungraded',S.held<0&&S.points===0&&S.step===0)
+  squeeze(right);ok('other hand cannot drop scissors',S.held===0&&hand.parent===left.hand);xrDrop(right)
+  squeeze(left);ok('return ungraded',S.held<0&&S.points===0&&S.step===0)
   worldTap('x:inspect:0',right);tap('x:choice:0');tap('x:answer')
   ok('answer graded',S.step===1&&S.points===2.5)
   enter(2,true);ok('video opens',screen==='film')
-  doAction('media:finish');for(const i of [3,1,0,2]){tap('x:fit:'+i);ok('only '+i,S.sleeved[i]);if(i===1)screenshot('xr-sleeves')}ok('sleeve',S.wrapped&&!S.points);tap('x:cover')
+  doAction('media:finish');for(const i of [3,1,0,2]){tap('x:takeDrape');ok('hold film '+i,S.held===0&&hand.parent===right.hand&&hand.visible);tap('x:fit:'+i);ok('only '+i,S.sleeved[i]);if(i===1)screenshot('xr-sleeves')}ok('sleeve',S.wrapped&&!S.points);tap('x:takeDrape');tap('x:cover')
   ok('drape',S.covered&&!S.points);tap('x:submit');ok('cover points',S.done&&S.points===20)
   enter(3,true)
   const faceTarget=target=>{
@@ -105,9 +106,10 @@ function simulate(){
    right.hand.updateMatrix();right.hand.updateMatrixWorld(true)
   }
   xrDesk.visible=false
-  faceTarget(pieces[0].pick);xrPress(right);ok('trigger picks part',pieceDrag?.i===0&&S.part===0)
-  faceTarget(buildPad);xrTick(.02);ok('tracked part above pad',pieceDrag?.fits)
-  xrRelease(right);ok('release assembles',S.part===1)
+  faceTarget(pieces[0].pick);xrPress(right);xrRelease(right)
+  ok('trigger picks part',S.held===0&&hand.parent===right.hand&&hand.visible&&S.part===0)
+  faceTarget(buildPad);xrTick(.02);ok('tracked part above pad',xrPick(right)?.cmd==='x:seatPiece')
+  xrPress(right);xrRelease(right);ok('second trigger assembles',S.part===1&&S.held<0&&!hand.visible)
   xrDesk.visible=true;doAction('pass')
   for(let i=0;i<4;i++){
    worldTap('x:arm:'+i,right);worldTap('x:port:'+i,right)

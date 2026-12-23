@@ -64,6 +64,8 @@ function stockFor(k){
  const root=group(supplyRoom);t.root=root;root.name=course[k].name+' · 货架'
  add(root,t.rack,0,0,-3.306);add(root,t.cart,0,0,-.794)
  t.load=group(t.cart);t.hitSlots=t.targets.map((obj,i)=>zone(obj,goods[i].name,.538,.378,.483,0,.105,.013))
+ // A shallow face prevents an oblique controller ray from cutting through a neighbouring shelf first.
+ t.xrSlots=t.targets.map((obj,i)=>zone(obj,goods[i].name,.538,.37,.085,0,.105,.157))
  const reader=model(t.cart,'Reader',-.461,.901,-.235);t.reader=reader
  t.readFace=printed(reader,.267,.14,0,.332,.047,()=>{},826)
  t.rearReader=add(reader,t.readFace.clone(),0,.332,-.052);t.rearReader.rotation.y=PI
@@ -199,7 +201,8 @@ const supplyStage={
   drawCart();hideHeld()
   if(S.held<0){
    hit(coachZone,'list','带教护士 · 查看任务清单');hit(t.boardHit,'list','展开任务清单',{priority:.15})
-   t.hitSlots.forEach((o,i)=>hit(o,'x:pick:'+i,S.goods[i].slot+'　'+S.goods[i].name))
+   const slots=isXR()?t.xrSlots:t.hitSlots
+   slots.forEach((o,i)=>hit(o,'x:pick:'+i,S.goods[i].slot+'　'+S.goods[i].name))
    if(S.view==='focus'&&S.focus>=0)pin(()=>world(t.targets[S.focus],0,.244,.22),'拿取 '+S.goods[S.focus].name,'x:pick:'+S.focus,'active')
    hit(t.cartHit,'x:check','核对已放物品')
   }else{

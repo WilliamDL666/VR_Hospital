@@ -46,6 +46,8 @@ function tableOptics(){
  return list
 }
 const headTray=tableOptics()
+// The thin surface follows the shafts. A thick box on a near row can obscure the row behind it at a seated angle.
+const xrTableHits=gHits.map(o=>zone(table,o.name,.847,.013,.198,o.position.x,.946,o.position.z))
 function toolHover(cmd){
  const idx=cmd?.startsWith('x:inspect:')?+cmd.split(':')[2]:-1
  for(const [i,t] of headTray.entries()){
@@ -96,6 +98,7 @@ function positionMacro(){
  const fit=clamp(span*(1-dockWidth-.11)/.202,.35,1.28)
  microscope.scale.setScalar(macroScale(S.held,S.detail)*S.zoom*fit)
 }
+let xrHeldJaw=null
 const identifyStage={
  init(){
   S.tried=Array(8).fill(false);S.order=shuffled(gearNames.map((_,i)=>i));S.choices=[...nameOrder]
@@ -104,18 +107,20 @@ const identifyStage={
  progress(){return Math.min(S.step+1,8)+' / 8'},
  prompt(){
   if(S.held<0)return isXR()?'扳机选取器械或左侧工作端特写':'指向器械或左侧特写，按 E 拿起'
-  return isXR()?'右摇杆旋转，左摇杆缩放，握键放回':'拖动旋转，滚轮缩放。按 1–8 选择，回车确认'
+  return isXR()?'转腕查看实物，摇杆调节特写，握键放回':'拖动旋转，滚轮缩放。按 1–8 选择，回车确认'
  },
  show(reframe){
   const picking=S.held<0
-  hideHeld();bg.visible=!picking;supplyRoom.visible=picking
+  hideHeld();xrHeldJaw=null
+  bg.visible=!picking&&!isXR();supplyRoom.visible=picking||isXR()
+  if(!isXR()&&microscope.parent!==inspect)inspect.add(microscope)
   gears.forEach((g,i)=>{
    const j=S.order.indexOf(i),z=gHits[j].position.z,x=gHits[j].position.x+.099
    g.position.x=x;g.position.z=z;g.visible=!S.tried[i]&&S.held!==i
    gShades[j].visible=g.visible
    const slot=headTray[i].holder
    slot.position.x=x-.425;slot.position.z=z;slot.visible=picking&&g.visible
-   if(picking&&g.visible)hit(gHits[j],'x:inspect:'+i,'拿起器械')
+   if(picking&&g.visible)hit(isXR()?xrTableHits[j]:gHits[j],'x:inspect:'+i,'拿起器械')
    adjustLeaf(g.children[0],i,1)
   })
   if(picking){
@@ -128,10 +133,17 @@ const identifyStage={
    o.position.copy(target).multiplyScalar(-1)
    adjustLeaf(o.children[0],S.held,S.aperture)
    macroRotation()
-   if(reframe)fly([0,1.32,.213],[0,1.32,0],46,true)
-   if(isXR())xrInspect();else positionMacro()
+   if(isXR()){
+    carryItem(tinyClone(gears[S.held]),.336)
+    xrHeldJaw=hand.children[0].children[0].children[0].children[0]
+    adjustLeaf(xrHeldJaw,S.held,S.aperture)
+    xrInspect()
+   }else{
+    if(reframe)fly([0,1.32,.213],[0,1.32,0],46,true)
+    positionMacro()
+   }
   }
-  renderer.shadowMap.needsUpdate=picking;invalidate()
+  renderer.shadowMap.needsUpdate=picking||isXR();invalidate()
  },
  action(v,i){
   if(v==='inspect'&&S.held<0&&Number.isInteger(i)&&i>=0&&i<8&&!S.tried[i]){
@@ -144,7 +156,11 @@ const identifyStage={
   else if(v==='spin'&&S.held>=0){this.orbit(0,69);return}
   else if(v==='aperture'&&S.held>=0&&S.held!==6){
    const id=S.held,src=S.aperture,tar=1-src
-   animate(390,t=>adjustLeaf(zoomHeads[id].children[0],id,mix(src,tar,t)),()=>{S.aperture=tar;renderUI()});return
+   animate(390,t=>{
+    const a=mix(src,tar,t)
+    adjustLeaf(zoomHeads[id].children[0],id,a)
+    if(xrHeldJaw)adjustLeaf(xrHeldJaw,id,a)
+   },()=>{S.aperture=tar;renderUI()});return
   }
   else if(['tip','full','shaft','drive'].includes(v)&&S.held>=0)resetMacro(S.held,v)
   else return
@@ -180,7 +196,7 @@ const identifyStage={
   return side('选择器械名称',choose+'<div class="row between commit">'+btn('pass','跳过此件','minor')+btn('x:answer',isXR()?'确认':'确认 ↵','primary',S.answer<0?'disabled':'')+'</div>','instrument')+
    dockBar(btn('x:putback',isXR()?'放回':'F　放回','minor')+segmented(['full','tip','shaft','drive'],['全貌','工作端','杆身','驱动盒'],S.detail)+btn('x:spin','换角度')+(moving?'':btn('x:aperture',(isXR()?'':'空格　')+(S.aperture?'合拢':'张开'))))
  },
- leave(){inspect.clear();gears.forEach(g=>g.visible=true);headTray.forEach(t=>t.holder.visible=false);gShades.forEach(g=>g.visible=true);bg.visible=false}
+ leave(){xrHeldJaw=null;microscope.removeFromParent();inspect.clear();gears.forEach(g=>g.visible=true);headTray.forEach(t=>t.holder.visible=false);gShades.forEach(g=>g.visible=true);bg.visible=false}
 }
 headTray.forEach(t=>t.holder.visible=false)
 

@@ -3,11 +3,36 @@ let xrPage=0,xrRoot=null,xrDesk,xrCtx,xrMap,xrFilm,xrWindow,xrPlane,xrWindowTex,
 let xrRects=[],xrHands=[],xrStamp='',xrAlign=null,xrHoldAt=0,xrModal=false,xrPinned=false,xrIsFlying=false,xrFocus=null,xrMedia=null,xrClock='',xrPose=null,xrFrames=0,xrMini=false
 const XR_W=1200,XR_H=960
 let xrRecall=false,xrSpot=null,xrBlink=null,xrThrough=false
+// Calibrate in tracking space once. Head and both hands share this single vertical offset.
+const XR_EYE_KEY='nursing.vr.eyeCm'
+let xrEyeCm=140,xrNeutralY=null
+try{const n=Number(localStorage.getItem(XR_EYE_KEY));if(Number.isInteger(n)&&n>=110&&n<=175)xrEyeCm=n}catch{}
+function xrSetEye(step){
+ if(!isXR()||![-1,0,1].includes(step))return
+ if(!step||xrNeutralY===null)xrNeutralY=camera.position.y
+ xrEyeCm=clamp(xrEyeCm+step*5,110,175)
+ try{localStorage.setItem(XR_EYE_KEY,String(xrEyeCm))}catch{}
+ rig.position.y=xrEyeCm/100-xrNeutralY
+ rig.updateMatrixWorld(true)
+ drawXR();invalidate(2)
+}
 const laserVR=()=>current===8&&S?.phase==='laser'&&!screen
+// The close-up lives beside the answer panel. Keep the real instrument in the tracked hand.
+let xrOptics=null
+const xrStudying=()=>!screen&&current===1&&S?.held>=0
 function xrInspect(){
- inspect.position.set(-.03,1.334,0)
- microscope.scale.setScalar(macroScale(S.held,S.detail)*1.64*S.zoom)
- if(!xrPose||xrPose.eye.z<.35)xrPlace(V(0,1.357,.476),V(0,1.334,0))
+ if(!xrOptics){
+  const studio=new T.Scene(),lens=new T.PerspectiveCamera(38,720/486,.002,3)
+  studio.background=new T.Color(0x1c3544);studio.environment=scene.environment
+  studio.add(new T.HemisphereLight(0xe6fcff,0xaabbca,1.4))
+  add(studio,new T.DirectionalLight(0xffffff,2.1),1,3,3)
+  add(studio,new T.DirectionalLight(0xc4ecff,1.7),-1,2,-1)
+  lens.position.z=.426
+  xrOptics={studio,lens}
+ }
+ xrOptics.studio.add(microscope)
+ microscope.scale.setScalar(macroScale(S.held,S.detail)*1.44*S.zoom)
+ xrFocus=null
 }
 function xrCenter(isModal=xrModal){
  if(!xrDesk)return
@@ -15,7 +40,8 @@ function xrCenter(isModal=xrModal){
  const view=V(0,0,-1).applyQuaternion(camera.quaternion);view.y=0
  if(view.length()<.12)view.set(0,0,-1)
  const yaw=Math.atan2(-view.x,-view.z)
- const rot=yaw-(isModal||xrPinned?0:.687)
+ // Keep the right-side sterile table in view when the player is dressing the arms.
+ const rot=yaw-(isModal||xrPinned?0:current===2?-.96:.74)
  const p=camera.position
  const dist=isModal?1.49:1.104
  xrDesk.position.copy(p).add(V(0,isModal?-.053:-.086,-dist).applyAxisAngle(V(0,1,0),rot))
@@ -33,6 +59,7 @@ function xrStation(eye,aim){
   if(S){S.station=place;S.stationIn=session}
   xrPlace(eye,aim);return
  }
+ if(hand.visible||current===1||current===2)return
  const head=camera.getWorldPosition(V()),want=eye.distanceTo(aim)
  if(metric(head,eye)<.36&&Math.abs(head.y-eye.y)<.45)return
  if(head.distanceTo(aim)>Math.max(1.25,want*1.55))xrPlace(eye,aim)
@@ -55,6 +82,8 @@ function xrPlace(eye,aim){
  if(size>.51&&flatDist<.29&&!laserVR()){
   position.add(V(0,0,.29-flatDist).applyAxisAngle(V(0,1,0),yaw))
  }
+ if(xrNeutralY===null)xrNeutralY=camera.position.y
+ position.y=xrEyeCm/100+camera.position.y-xrNeutralY
  rig.position.copy(position).sub(camera.position.clone().applyQuaternion(rig.quaternion))
  rig.updateMatrixWorld(true);xrPinned=false;xrCenter();xrFade()
 }
@@ -119,10 +148,48 @@ function xrGripCommand(h){
  const tracked=hand.visible&&xrHands.some(x=>x.hand===hand.parent)
  return tracked&&hand.parent!==h.hand?'':cmd
 }
+// Hand proximity uses the same collision volumes and graded actions as the pointing ray.
+const xrTakeCmd=cmd=>/^x:(pick|fromcart|take|remove|inspect|random|lead|piece|takeDrape)(:|$)/.test(cmd)||/^change:(1|5)$/.test(cmd)
+const xrUseCmd=cmd=>/^x:(seatPiece|fit|cover|scan|place|apply|mount|install|tray|plug|take)(:|$)/.test(cmd)
+const xrNearInverse=new T.Matrix4(),xrPalm=V(),xrClosest=V(),xrZoneCenter=V()
+function xrTouch(h){
+ if(h.grab||motion)return null
+ if(screen==='changing'&&[1,2,5].includes(changeStep)){
+  xrPalm.set(0,.018,-.115).applyMatrix4(h.hand.matrixWorld)
+  const task=activeIntake().find(t=>xrPalm.distanceTo(t.p)<.152&&entryInReach(t))
+  if(task)return {cmd:'change:'+changeStep,task,name:task.name,pt:task.p.clone(),d:.115,touch:true}
+ }
+ if(blockStage()||!S)return null
+ const carrying=hand.visible
+ if(carrying&&hand.parent!==h.hand)return null
+ if(carrying)hand.getWorldPosition(xrPalm)
+ else xrPalm.set(0,.018,-.115).applyMatrix4(h.hand.matrixWorld)
+ let best=null,gap=Infinity
+ for(const zone of zones){
+  if(!(carrying?xrUseCmd(zone.cmd):xrTakeCmd(zone.cmd))||zone.hide?.())continue
+  const o=zone.obj,geo=o.geometry
+  if(!geo||zone.deep)continue
+  if(!geo.boundingBox)geo.computeBoundingBox()
+  o.updateWorldMatrix(true,false)
+  xrClosest.copy(xrPalm).applyMatrix4(xrNearInverse.copy(o.matrixWorld).invert())
+  xrClosest.clamp(geo.boundingBox.min,geo.boundingBox.max).applyMatrix4(o.matrixWorld)
+  const d=xrClosest.distanceTo(xrPalm)
+  if(d>.046)continue
+  // Adjacent carriages can share a little space. Within both volumes take the nearer centre.
+  const score=d+.055*xrZoneCenter.setFromMatrixPosition(o.matrixWorld).distanceTo(xrPalm)
+  if(score>=gap)continue
+  gap=score;best={...zone,object:o,pt:xrClosest.clone(),touch:true,d:carrying?.17:.115}
+ }
+ return best
+}
 function xrSqueeze(h){
- if(!isXR()||motion)return
+ if(!isXR()||motion||!h.hand.visible||h.grab||h.clicked&&hand.visible)return
  const cmd=xrGripCommand(h)
  if(cmd){xrBuzz(h);doAction(cmd,{source:'xr',id:h.id});return}
+ if(!hand.visible&&!h.clicked){
+  const q=xrPick(h)
+  if(q?.cmd&&xrTakeCmd(q.cmd)&&!q.onBoard&&(q.touch||!xrPanelAt(h))){xrPress(h,q);h.clicked=null;return}
+ }
  xrGrab(h)
 }
 // Headset wording: controllers only.
@@ -135,38 +202,46 @@ function xrGloveFor(h,left){
  if(h.glove&&h.gloveLeft===left)return
  if(h.glove)h.glove.removeFromParent()
  const holder=group(h.hand),o=model(holder,'PlayerGlove');holder.name='VR 手套'
- o.scale.x=left?1:-1;o.traverse(x=>{x.castShadow=x.receiveShadow=false;x.frustumCulled=false})
+ longSleeve(o);o.scale.x=left?1:-1;o.traverse(x=>{x.castShadow=x.receiveShadow=false;x.frustumCulled=false})
  h.glove=holder;h.gloveLeft=left;h.fit=gloveSkin(o);h.bend=0
 }
 const xrRest=new T.Quaternion().setFromEuler(new T.Euler(-.22,PI,0,'YXZ')),xrGP=V(),xrGQ=new T.Quaternion(),xrIP=V(),xrIQ=new T.Quaternion()
+const xrRodGrip=new T.Quaternion().setFromEuler(new T.Euler(PI,0,0))
 function xrUpdateGlove(h,dt){
  xrGloveFor(h,h.source?.handedness==='left')
- const left=h.gloveLeft,holding=hand.visible&&hand.parent===h.hand,size=.86,skin=h.fit.skin
+ const entryHeld=screen==='changing'&&intakeGoods&&intakeAnchor.parent===h.hand
+ const left=h.gloveLeft,holding=hand.visible&&hand.parent===h.hand||!!entryHeld,size=.86,skin=h.fit.skin
  const pull=h.source?.gamepad?.buttons?.[0]?.value||0,squeeze=h.source?.gamepad?.buttons?.[1]?.value||(h.grab?1:0)
  let thumb=0
- if(holding){
+ if(entryHeld){
+  xrGQ.copy(xrRodGrip);xrGP.set(left?-.015:.015,.013,-.047);thumb=.6
+ }else if(holding){
   const item=hand.children[0],dims=item?.userData.size||[.13,.03,.09]
   xrIP.copy(hand.position);xrIQ.copy(hand.quaternion)
   if(left){xrIP.x*=-1;xrMirror(xrIQ)}
   if(current===7){
    xrGQ.copy(xrIQ).multiply(pinchFrame);xrGP.set(.028,-.012,.018).applyQuaternion(xrIQ).add(xrIP).sub(pinchHold.clone().multiplyScalar(size).applyQuaternion(xrGQ));thumb=1.03
-  }else if(current===3||current===4){
-   xrGP.set(.033,-.029,.099+dims[2]*.093).applyQuaternion(xrIQ).add(xrIP);xrGQ.copy(xrIQ).multiply(gloveUp)
+  }else if(current===1||current===3||current===4){
+   // Palm anchor in the closed glove, measured midway between the curled fingers.
+   const shaft=item.userData.shaftGrip
+   xrGP.set(0,(shaft?.y??dims[1]*.48)-.027,(shaft?.z??0)+.071).applyQuaternion(xrIQ).add(xrIP)
+   xrGQ.copy(xrIQ).multiply(xrRodGrip);thumb=1.08
   }else{pinchPose(xrIP,xrIQ,dims,hand.scale.x,size,xrGP,xrGQ);thumb=thumbFor(dims[1],size)}
   if(left){xrGP.x*=-1;xrMirror(xrGQ)}
  }else{xrGP.set(left?-.012:.012,-.022,.09);xrGQ.copy(xrRest)}
  const k=headlessFast?1:1-Math.exp(-dt*18)
  h.glove.position.lerp(xrGP,k);h.glove.quaternion.slerp(xrGQ,k);h.glove.scale.setScalar(size)
  h.bend=mix(h.bend,holding?1:0,k)
- const rod=holding&&(current===3||current===4)
+ const rod=holding&&(current===1||current===3||current===4)
  h.fit.pose.touch.value=h.bend;h.fit.pose.thumb.value=mix(h.fit.pose.thumb.value,thumb,k)
  morph(skin,'Point',holding?0:.8*(1-squeeze));morph(skin,'Relax',holding?0:.2)
- morph(skin,'Grip',holding?rod?.62:.03:Math.max(squeeze*.9,.12+.16*pull));morph(skin,'Carry',holding?rod?.34:.16:0)
+ morph(skin,'Grip',holding?rod?.98:.03:Math.max(squeeze*.9,.12+.16*pull));morph(skin,'Carry',holding?rod?.02:.16:0)
 }
 // A small name tag at the end of the ray: what is hit, and how far it still is.
 function xrTag(h,q){
  const gap=q?.cmd&&!q.onBoard?reachGap(q.cmd):0
- const text=q?.cmd&&!q.onBoard?xrWords(q.name||q.label)+(gap>0?'　还差 '+Math.max(.1,gap).toFixed(1)+' m':''):''
+ const cue=q?.cmd&&!q.onBoard?(q.touch?'手边 · ':'')+(!hand.visible&&xrTakeCmd(q.cmd)?'扳机拿起　':hand.visible&&xrUseCmd(q.cmd)?'扳机　':''):''
+ const text=q?.cmd&&!q.onBoard?cue+xrWords(q.name||q.label)+(gap>0?'　还差 '+Math.max(.1,gap).toFixed(1)+' m':''):''
  if(!text){h.tag.visible=false;return}
  if(h.tagText!==text){
   h.tagText=text
@@ -325,7 +400,10 @@ function drawXR(){
  g.clearRect(0,0,XR_W,XR_H)
  box(0,0,XR_W,XR_H,'rgba(11,35,47,.974)',32)
  const {title,lead,detail,list,navbar}=xrPanelValues()
- label(title,41,57,44,'#87ebd9',885)
+ label(title,41,57,42,'#87ebd9',466)
+ tile({cmd:'xrHeight:-1',label:'降低'},525,19,98,74,true)
+ tile({cmd:'xrHeight:0',label:'校准',note:'视高 '+(xrEyeCm/100).toFixed(2)+' m'},633,15,157,82,true)
+ tile({cmd:'xrHeight:1',label:'升高'},800,19,98,74,true)
  if(!screen&&S)label(scoreText(S.points)+' / '+limits[current]+' 分',1161,57,35,'#d7f6fc',261,'right')
  label(lead,40,120,34,'#ffffff')
  if(detail)label(detail,40,173,30,'#ffdfa0')
@@ -347,6 +425,7 @@ function drawXR(){
  const macro=!screen&&current===1&&S.held>=0
  const pool=list.filter(o=>macro?o.cmd?.startsWith('x:choice:'):!laser||!o.latch)
  if(macro){
+  xrPopupRect(xrFilm,[-636,52,621,419],621,419)
   const edits=list.filter(o=>!o.cmd?.startsWith('x:choice:'))
   const width=1138/Math.max(1,edits.length)
   edits.forEach((entry,k)=>tile(entry,35+k*width,667,width-9,83,true))
@@ -361,7 +440,7 @@ function drawXR(){
    if(xrPage>0)tile({cmd:'pageXR:-1',label:'上一页'},39,670,250,74,true)
    if(xrPage<pages-1)tile({cmd:'pageXR:1',label:'下一页'},906,670,250,74,true)
    label((xrPage+1)+' / '+pages,600,707,32,'#a1eddf',232,'center')
-  }else label(releaseCargo()?'扳机操作　·　持物手按握键放回':'扳机选择　·　空手按住握键移动面板',600,710,29,'#abc8d2',1070,'center',400)
+  }else label(releaseCargo()?'持物手扣扳机放置或装配　·　按握键放回':'靠近或指向物品扣扳机拿取　·　空处握键移动面板',600,710,29,'#abc8d2',1070,'center',400)
  }
  let num=navbar.length
  let r=num>5?2:1,c=Math.max(1,Math.ceil(num/r))
@@ -377,6 +456,8 @@ function xrPick(h){
  hand.updateWorldMatrix(true,false)
  ray.ray.origin.setFromMatrixPosition(hand.matrixWorld)
  ray.ray.direction.set(0,0,-1).transformDirection(hand.matrixWorld)
+ const touch=xrTouch(h)
+ if(touch){h.over=false;h.through=false;return touch}
  if(xrDesk.visible){
   xrPlane.updateWorldMatrix(true,false)
   const pt=ray.intersectObject(xrPlane)[0]
@@ -400,29 +481,30 @@ function xrPick(h){
 function xrBuzz(h,strength=.34,duration=42){
  try{h.source?.gamepad?.hapticActuators?.[0]?.pulse?.(strength,duration)?.catch?.(()=>{})}catch{}
 }
-function xrPress(h){
+function xrPress(h,chosen=null){
  if(motion||!h.hand.visible||h.grab)return
- const picked=xrPick(h)
+ const picked=chosen||xrPick(h)
  if(!picked?.cmd)return
- if(/^x:(pick|fromcart|take|remove|inspect|random|lead)(:|$)/.test(picked.cmd))pickupHand=h.id
+ if(!screen&&hand.visible&&hand.parent!==h.hand&&(xrUseCmd(picked.cmd)||xrTakeCmd(picked.cmd))&&!picked.onBoard){
+  say('请用持物的手扣扳机操作');return
+ }
+ if(!hand.visible&&xrTakeCmd(picked.cmd))pickupHand=h.id
  xrBuzz(h);h.clicked=picked.cmd
  const ctx={id:h.id,source:'xr',hit:picked,uv:picked.uv,point:picked.pt}
- if(current===3&&picked.cmd.startsWith('x:piece:')){if(!picked.onBoard)movePiece(+picked.cmd.split(':')[2],h.ray.ray,h.id);return}
  if(!worldDown(picked,ctx))doAction(picked.cmd,ctx)
  if(picked.latch)drawXR()
 }
 function xrRelease(h){
- dropPiece(true,h.id)
  releasePress(h.id)
  releasePad(h.id);if(h.clicked)lesson?.release?.(h.id)
  h.clicked=null
  if(laserVR())drawXR()
 }
-function xrAlignView(){
+function xrAlignView(targetScene=scene,targetCamera=alignCam){
  const old=renderer.getRenderTarget(),active=renderer.xr.enabled,visible=xrRoot.visible,auto=renderer.shadowMap.autoUpdate,oldClear=renderer.shadowMap.needsUpdate
  xrRoot.visible=false;xrHands.forEach(h=>{h.line.visible=h.dot.visible=h.tag.visible=false})
  renderer.xr.enabled=false;renderer.shadowMap.autoUpdate=renderer.shadowMap.needsUpdate=false
- try{renderer.setRenderTarget(xrAlign);renderer.render(scene,alignCam)}
+ try{renderer.setRenderTarget(xrAlign);renderer.render(targetScene,targetCamera)}
  finally{renderer.setRenderTarget(old);renderer.xr.enabled=active;xrRoot.visible=visible;renderer.shadowMap.autoUpdate=auto;renderer.shadowMap.needsUpdate=oldClear}
 }
 function xrMove(h,dt){
@@ -445,7 +527,7 @@ function xrMove(h,dt){
   if(w>.184){if(h.source.handedness==='right')drivePush(0,0,-x,dt);else drivePush(x,y,0,dt)}
   return
  }
- if(bg.visible){if(w>.26){if(h.source.handedness==='left')lesson?.zoom?.(y*dt*810);else lesson?.orbit?.(x*dt*325,y*dt*325)}return}
+ if(bg.visible||xrStudying()){if(w>.26){if(h.source.handedness==='left')lesson?.zoom?.(y*dt*810);else lesson?.orbit?.(x*dt*325,y*dt*325)}return}
  if(h.source.handedness==='right'){
   if(!h.step&&Math.abs(x)>.68){
    h.step=true
@@ -471,13 +553,15 @@ function xrTick(dt){
  if(laserVR()){
   const still=S.dx+'-'+S.dz
   if(xrFocus!==still){xrAlignView();xrFocus=still}
+ }else if(xrStudying()&&xrOptics){
+  const still=['optic',S.held,S.detail,S.rx,S.ry,S.zoom,S.aperture,motion?xrFrames:0].join('_')
+  if(xrFocus!==still){xrAlignView(xrOptics.studio,xrOptics.lens);xrFocus=still}
  }else xrFocus=null
  if(walkingStage()&&!pushing()&&xrFrames>3&&!screen)footSave()
  for(const h of xrHands){
   if(!h.hand.visible||!h.source){h.line.visible=h.dot.visible=h.tag.visible=false;if(h.glove)h.glove.visible=false;continue}
   xrMove(h,dt);xrDragPanel(h);xrUpdateGlove(h,dt);h.glove.visible=true
   const q=xrPick(h),dist=q?.d??2.65
-  if(pieceDrag?.source===h.id)movePiece(pieceDrag.i,h.ray.ray,h.id)
   h.tip=q?.cmd?.startsWith('x:take:')?q.cmd:''
   h.dot.position.z=-dist+.007;h.line.scale.z=dist;h.line.visible=true;h.dot.visible=!!q
   h.dot.scale.setScalar(clamp(dist,.81,2.4))
@@ -510,7 +594,7 @@ async function startVR(){
  try{
   session=window.pcvrNative?await window.pcvrNative.request(pc.scale>.8):await navigator.xr.requestSession('immersive-vr',{requiredFeatures:['local-floor'],optionalFeatures:['bounded-floor']})
   pc?.watch?.(session)
-  finishFlight();createXRBoard();xrFrames=0;xrPinned=false;xrStamp='';xrPose={eye:camera.position.clone(),aim:camTarget.clone()}
+  finishFlight();createXRBoard();xrFrames=0;xrNeutralY=null;xrPinned=false;xrStamp='';xrPose={eye:camera.position.clone(),aim:camTarget.clone()}
   xrRoot.visible=true;hot.hidden=true
   session.addEventListener('end',()=>{
     if(screen==='changing'){

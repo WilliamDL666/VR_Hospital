@@ -134,6 +134,7 @@ function doAction(command,ctx={}){
  if(name==='roleOK'&&screen==='roles'&&examRole>=0){menu('cases');return}
  if(name==='startExam')return startExam()
  if(name==='sound'){talk=!talk;if(!talk)clearSound();else guide(true);renderUI();return}
+ if(name==='xrHeight'){xrSetEye(i);return}
  if(name==='exitVR'){renderer.xr.getSession()?.end();return}
  if(name==='vr'){startVR();return}
  if(name==='media'){mediaAction(verb);return}

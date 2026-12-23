@@ -4,10 +4,10 @@ function releaseCargo(){
  if(!S||screen||S.done||motion||pushing())return ''
  if(current===4&&S.phase===1&&!coopQuestion())return 'x:tray'
  if(S.held<0)return ''
- if(current===0||current===5&&(S.mode==='cabinet'||S.mode==='bed'))return 'x:store'
+ if(current===0||current===2&&isXR()||current===5&&(S.mode==='cabinet'||S.mode==='bed'))return 'x:store'
  if(current===1)return 'x:putback'
  if(current===7)return 'x:cancel'
- if(current===3&&['dock','lens','tool','guard'].includes(assemblyPhase().kind)&&S.lock<=1||current===4&&S.phase===3)return 'x:return'
+ if(current===3&&['assemble','dock','lens','tool','guard'].includes(assemblyPhase().kind)&&S.lock<=1||current===4&&S.phase===3)return 'x:return'
  return ''
 }
 const keyLabel=(k,text)=>isXR()?text:k+'　'+text

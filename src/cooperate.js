@@ -52,12 +52,25 @@ const cooperateStage={
     o.position.y=o.position.z=0;S.mounts[0]=-1;S.phase=1;refresh(true);say('已取下，请放回推车')
    });return
   }
-  if(v==='tray'){oldHolder.visible=true;animate(400,k=>{oldHolder.position.y=.016+.163*(1-k)},()=>{S.phase=2;refresh(false);say('原器械已放回，请拿取持针器')});return}
+  if(v==='tray'){
+   oldHolder.visible=true
+   const start=isXR()&&hand.visible?localPoint(exchangeMat,hand.getWorldPosition(V())):V(0,.179,.002)
+   if(isXR())hideHeld()
+   const end=V(0,.016,.002)
+   animate(400,k=>oldHolder.position.copy(start).lerp(end,k),()=>{S.phase=2;refresh(false);say('原器械已放回，请拿取持针器')});return
+  }
   if(v==='take'){S.held=i;S.phase=3;refresh(true);return}
-  if(v==='return'){S.held=-1;S.phase=2;refresh(true);return}
+  if(v==='return'){S.held=-1;S.phase=2;refresh(!isXR());return}
   if(v==='install'){
    const success=i===0&&S.held===7&&!S.broken;S.mounts[0]=7;updateMounts(S.mounts)
-   animate(733,k=>{connectors[0].position.y=.193*(1-k)},()=>this.exchange(success,false))
+   const carriage=connectors[0],home=carriage.position.clone()
+   const start=isXR()&&hand.visible?localPoint(carriage.parent,hand.getWorldPosition(V())):null
+   if(start)hideHeld()
+   const seat=home.clone().add(V(0,.193,0))
+   animate(733,k=>{
+    if(start&&k<.44)carriage.position.copy(start).lerp(seat,sm(k/.44))
+    else carriage.position.copy(seat).lerp(home,start?sm((k-.44)/.56):k)
+   },()=>this.exchange(success,false))
   }
  },
  exchange(ok,skip){

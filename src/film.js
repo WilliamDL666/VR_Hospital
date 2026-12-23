@@ -183,7 +183,42 @@ function dressing(index=-1,t=0){
  }
  film.pose(4,gather)
 }
+// A real pickup surface to the right of the robot, with one folded kit per active arm.
+const drapeShelf=group(coveredTable),drapePacks=group(drapeShelf,-.177,.004,.07)
+const drapeStack=Array.from({length:4},(_,i)=>{
+ const packet=normalizeItem(stockModels.DrapeKit,.308,.068,.258)
+ add(drapePacks,packet,(i%2)*.005,i*(packet.userData.size[1]+.002),0)
+ return packet
+})
+const clothStack=group(drapeShelf,.174,.007,.07),clothFabric=drapeBlue.clone()
+clothFabric.vertexColors=false
+for(let i=0;i<4;i++){
+ const layer=box(clothStack,.268,.018,.204,.004*Math.cos(i),.01+i*.016,i%2*.005,clothFabric,.008)
+ layer.rotation.y=(i-1.5)*.014
+}
+const takeFilmZone=zone(drapeShelf,'透明无菌套',.318,.132,.286,-.177,.066,.07)
+const takeClothZone=zone(drapeShelf,'蓝色无菌布',.292,.096,.245,.174,.048,.07)
+for(const [i,name] of ['透明无菌套','蓝色无菌布'].entries())
+ sign(drapeShelf,.206,.042,i?.174:-.177,.005,.253,name,'#164356',108).rotation.x=-PI/2
+function xrDrapeTable(){
+ hideHeld();prepPieces.visible=false
+ coverTable.visible=isXR()&&S.step<2
+ if(!isXR()){S.held=-1;return}
+ sterileAssist.visible=false
+ coverTable.position.set(-.63,0,-1.65);coverTable.rotation.y=PI/2
+ const left=activeArms()-sleevesDone()-(S.held===0?1:0)
+ drapeStack.forEach((p,i)=>p.visible=i<left)
+ clothStack.visible=S.step<2&&S.held!==1
+ if(S.step>=2)return
+ if(S.held>=0){
+  carryItem(tinyClone(S.held?clothStack:drapeStack[0]),S.held?.223:.184)
+ }else{
+  const z=S.step?takeClothZone:takeFilmZone
+  hit(z,'x:takeDrape',z.name)
+ }
+}
 function dressingView(zoom=false){
+ if(isXR())return viewLocal(film.root,[.51,1.4,2.36],[.265,1.29,.5],45,true)
  if(zoom)viewLocal(film.root,[-.766,1.764,2.76],[.035,1.34,.437],40,true)
  else viewLocal(film.root,[-.084,1.585,2.873],[0,1.40,.26],41,true)
 }
@@ -195,11 +230,17 @@ function readyGown(){
 const filmStage={
  init(){Object.assign(S,{watched:false,sleeved:Array(activeArms()).fill(false),wrapped:false,covered:false,drag:0,step:0})},
  progress(){return S.step===2?'待提交':S.step?'盖布':'已套 '+sleevesDone()+' / '+activeArms()},
- prompt(){return S.animating||(!S.watched?'先观看无菌套安装示范':S.step===0?(isXR()?'指向未套膜的机械臂，按扳机套膜':'点选一条机械臂套膜，或按数字 1–'+activeArms()):S.step===1?'将蓝色无菌布盖在合拢的机械臂前端':'检查覆盖位置，提交评分')},
+ prompt(){
+  if(isXR()&&!S.animating&&S.watched&&S.step<2){
+   if(S.held<0)return '从右侧准备台拿起'+(S.step?'蓝色无菌布':'一包透明无菌套')
+   return S.step?'对准合拢的机械臂前端，扣扳机盖布':'对准一条未套膜的机械臂，扣扳机套膜'
+  }
+  return S.animating||(!S.watched?'先观看无菌套安装示范':S.step===0?(isXR()?'指向未套膜的机械臂，按扳机套膜':'点选一条机械臂套膜，或按数字 1–'+activeArms()):S.step===1?'将蓝色无菌布盖在合拢的机械臂前端':'检查覆盖位置，提交评分')},
  show(reframe){
-  prepPieces.visible=false;coverTable.visible=false
+  xrDrapeTable()
   dressing();gownPanel(+!!S.covered)
   S.animating='';S.drag=0
+  if(isXR()&&S.step<2&&S.held<0){if(reframe)dressingView();return}
   if(S.step===0){
    for(let i=0;i<activeArms();i++){
     const cmd='x:fit:'+i,title=(i+1)+' 号臂',label=title+' · 套膜'
@@ -232,6 +273,9 @@ const filmStage={
  action(v,i){
   if(v==='pass')return this.skip()
   if(!S.watched){openVideo(0,true);return}
+  if(isXR()&&v==='takeDrape'&&S.step<2&&S.held<0){S.held=S.step;refresh(false,false);return}
+  if(isXR()&&v==='store'&&S.held>=0){S.held=-1;refresh(false,false);return}
+  if(isXR()&&(v==='fit'||v==='cover')&&S.held!==(v==='fit'?0:1)){say('先在准备台拿起'+(S.step?'蓝色无菌布':'透明无菌套'));return}
   if(v==='submit'){
    if(!readyGown()){say(!S.wrapped?'还有机械臂未套膜，先逐臂套好':'先盖蓝色无菌布，再提交',true);return}
    voiceFeedback(true);addEvent('机械臂无菌防护',20,activeArms()+' 条机械臂逐臂套膜，整组蓝色无菌布覆盖正确')
@@ -243,21 +287,27 @@ const filmStage={
   if(v==='fit'||v==='cover'&&S.step===1){
    const fit=v==='fit',start=S.drag,last=fit&&sleevesDone()===activeArms()-1
    S.animating=fit?'正在为 '+(i+1)+' 号臂套膜'+(last?'，完成后收拢':''):'展开蓝色无菌布，覆盖机械臂前端'
-   clearTargets();renderUI()
-   animate((fit?(last?2020:1370):2490)*(1-start),t=>{
+   const carried=isXR()&&hand.visible?hand.children[0]:null
+   S.held=-1;clearTargets();renderUI()
+   const apply=()=>animate((fit?(last?2020:1370):2490)*(1-start),t=>{
     const u=mix(start,1,t);if(fit)dressing(i,u);else gownPanel(u)
    },()=>{
     if(fit){S.sleeved[i]=true;S.wrapped=S.sleeved.every(Boolean);if(S.wrapped)S.step=1}
     else{S.covered=true;S.step=2}
     S.drag=0;S.animating='';tone();refresh(last);say(fit?(i+1)+' 号臂已套膜'+(last?'，前端已收拢':''):'蓝布已覆盖，检查后提交')
    })
+   if(carried){
+    const dst=fit?armPoint(i,.41):world(together)
+    placeHeld(filmRoom,carried,localPoint(filmRoom,dst),0,335,apply,.55)
+   }else apply()
   }else if(v==='cover')say(S.covered?'蓝布已盖好，检查后提交':'还有机械臂未套膜，先逐臂套好',true)
  },
  skip(){addEvent('机械臂无菌防护',0,'未完成覆盖与提交','omit');S.skipped=true;finishStage('未提交，按跳过处理')},
- leave(){S.animating='';S.drag=0;gownGroup.visible=false;collarPull.forEach(r=>r.visible=false)},
+ leave(){coverTable.position.set(-1.67,0,-1.78);coverTable.rotation.y=0;S.animating='';S.drag=0;gownGroup.visible=false;collarPull.forEach(r=>r.visible=false)},
  ui(){
   if(S.animating)return dockBar('<span>'+S.animating+'</span>')
   const s=S.step
+  if(isXR()&&s<2&&S.held<0)return dockBar(btn('lesson:0',ico('play')+'重看示范')+btn('x:takeDrape',s?'拿起蓝色无菌布':'拿起透明无菌套','primary'))
   const buttons=S.sleeved.map((ok,i)=>ok?'<span class="armReady">✓ '+(i+1)+' 号臂</span>':btn('x:fit:'+i,(i+1)+' 号臂','primary')).join('')
   return dockBar(btn('lesson:0',ico('play')+'重看示范')+
    (s===0?buttons:s===1?btn('x:cover',keyLabel('E','盖蓝色无菌布'),'primary'):btn('x:submit',keyLabel('E','提交'),'primary')))

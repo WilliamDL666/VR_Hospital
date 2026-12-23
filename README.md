@@ -4,11 +4,15 @@
 
 独立的 Three.js / WebXR 协作分支。请在这个版本上优化，不与旧 Unity 主干直接合并。两种术式各含洗手护士 5 关、巡回护士 4 关。
 
-## R35 · PICO 电脑串流
+## R36 · PICO 电脑串流
+
+头显面板顶部可以降低、校准和升高视点。初始视高 1.40 米，每次增减 5 厘米。坐姿和站姿切换时按一次校准。视高只改变头显和手柄共有的原点，不改变模型比例。
+
+左手或右手靠近或指向物品扣一下扳机，松开仍可持物。再指向放置区扣下扳机，或用持物手的握键放回。戳卡零件逐件装入，识别器械时转动手腕观察，透明无菌套逐包拿取，最后单独拿蓝布覆盖。网页键鼠操作保持原样。
 
 启动 `PICO直连版/手术护理实训-PICO直连版.exe`，保留旁边的 Runtime 目录。电脑用 PICO 互联连接头显，从头显启动 SteamVR，点「进入 VR」。详见[使用说明](pcvr/开始前请读.txt)。
 
-R35 在本机 WebView2 中执行同一套 Three.js 关卡。原生程序从 OpenVR 读取两眼视图及控制器位姿，经共享缓冲区把画面交给 D3D11，直接向 SteamVR 提交左右眼纹理。网页版本继续走 WebXR。未配置成绩服务时，个人成绩保存在本机直连版的独立存储区。
+R36 在本机 WebView2 中执行同一套 Three.js 关卡。原生程序从 OpenVR 读取两眼视图及控制器位姿，经共享缓冲区把画面交给 D3D11，直接向 SteamVR 提交左右眼纹理。网页版本继续走 WebXR。未配置成绩服务时，个人成绩保存在本机直连版的独立存储区。
 
 在 Windows x64 上准备好原始资源、三段授权视频、Visual Studio 2022 C++、Windows SDK、WebView2 运行时和 SteamVR。依次执行 `python build.py release`、`python share.py`、`python site.py`、`python pcvr/build.py`、`python pcvr/native_build.py`。最后一步使用 OpenVR SDK 和 WebView2 SDK，可通过 STEAMVR_PATH 指定 SteamVR 根目录。输出在 `outputs/PICO直连版`。只发内部教学包时要连同 Runtime 一起分发。
 
