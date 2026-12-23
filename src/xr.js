@@ -256,10 +256,10 @@ function xrPanelRaw(){
    if(!label||seen.has(cmd)||cmd==='vr')return
    seen.add(cmd);list.push({cmd,label:label.trim(),...more})
  }
- if(screen==='check'){
+ if(screen==='tasks'||screen==='check'){
   S.goods.forEach((g,i)=>{
-   if(!S.cart[i])return
-   const note=g.cab+'　车内 '+S.cart[i]+'　读签 '+S.scanned[i]
+   if(screen==='check'&&!S.cart[i])return
+   const note=g.cab+'　目标 '+g.qty+'　车内 '+S.cart[i]+'　读签 '+S.scanned[i]
    addEntry(list,'locate:slot:'+i,g.slot+'   '+g.name,{note,selected:S.cart[i]>0})
    if(S.cart[i])addEntry(list,'returnCart:'+i,'退回 '+g.name,{note:'从推车退回本货位'})
   })
@@ -337,7 +337,8 @@ function drawXR(){
  xrFilm.visible=false
  if(laser){
   xrPopupRect(xrFilm,[33,222,632,425],632,425)
-  const actions=[['enable','按住使能',692,213,455,109],['nav:2','↑',853,342,138,96],['nav:0','←',695,441,138,96],['nav:1','→',1010,441,138,96],['nav:3','↓',853,543,138,96]]
+  g.drawImage(refPhotos.hold,734,204,414,446)
+  const actions=[['enable','按住使能',967,254,151,78],['nav:2','↑',879,419,88,73],['nav:0','←',790,494,88,73],['nav:1','→',968,494,88,73],['nav:3','↓',879,569,88,73]]
   for(const [cmd,label,x,y,w,h] of actions)tile({cmd,label,latch:true,selected:cmd==='enable'&&S.enabler!=null},x,y,w,h)
   y0=660;y1=757;cols=4;rows=1
  }

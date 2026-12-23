@@ -60,7 +60,7 @@ function playingHUD(){
  return body+lesson.ui()+footUI()
 }
 function helpScreen(){
- let b='<div class="shortcuts">'+[['观察与行走','拖动空白处转动视角，滚轮缩放。WASD 或按住左下角方向键行走。拿取前走近实物，R 原地转向目标，C 俯身。'],['拿取与安装','鼠标指向物品，按 E 拿取或操作，F 放回。识别时数字键选名称，空格开合或转动，回车确认。套膜时逐个点击机械臂或按臂号。'],['读签与退回','L 核对物品。拿起后用加减键调数量，走近车左侧按 E 读签，再按 E 放入。已放物品可从核对窗口退回。'],['手动推车','走到车把边，握住后按 WASD 或拖动车把移动，Q/E 转向。到位后点提交。'],['计分与跳过','不会答可以跳过。单项跳过不得该项分，整关跳过记 0 分。仅练习可以选关和重试。'],['VR 手柄','按扳机拿取、读签、放下或套膜，握键放回，空手握键移动面板。左摇杆移动，右摇杆转向。'],['成绩与记录','考核成绩自动提交，离线时保存在本机待传。练习单独计分。']].map(([a,b])=>'<div><h4>'+a+'</h4>'+b+'</div>').join('')+'</div>'
+ let b='<div class="shortcuts">'+[['观察与行走','拖动空白处转动视角，滚轮缩放。WASD 或按住左下角方向键行走。拿取前走近实物，R 原地转向目标，C 俯身。'],['拿取与安装','鼠标指向物品，按 E 拿取或操作，F 放回。识别时数字键选名称，空格开合或转动，回车确认。套膜时逐个点击机械臂或按臂号。'],['读签与退回','L 展开或收起任务清单，核对物品只看推车。拿起后用加减键调数量，走近车左侧按 E 读签，再按 E 放入。已放物品可从核对窗口退回。'],['手动推车','走到车把边，握住后按 WASD 或拖动车把移动，Q/E 转向。到位后点提交。'],['计分与跳过','不会答可以跳过。单项跳过不得该项分，整关跳过记 0 分。仅练习可以选关和重试。'],['VR 手柄','按扳机拿取、读签、放下或套膜，握键放回，空手握键移动面板。左摇杆移动，右摇杆转向。'],['成绩与记录','考核成绩自动提交，离线时保存在本机待传。练习单独计分。']].map(([a,b])=>'<div><h4>'+a+'</h4>'+b+'</div>').join('')+'</div>'
  return modal('操作提示',stages[current],b,btn('vr',ico('vr')+'进入 VR')+btn('close','继续操作','primary'))
 }
 function renderUI(){
@@ -74,9 +74,11 @@ function renderUI(){
  else if(screen==='help')s=helpScreen()
  else if(screen==='skip')s=modal('跳过本关','', '<p>跳过后「'+stages[current]+'」记 0 分。'+(exam?'考试中不能重试。':'可在选关页重试。')+'</p>',btn('close','继续操作')+btn('skip','跳过并继续','warn'),'small')
  else if(screen==='complete')s=completeScreen()
- else if(screen==='check'){
+ else if(screen==='tasks'||screen==='check'){
   const q=hud.querySelector('.scroll')?.scrollTop||0
-  s=modal('核对物品',C.name+'　·　已放 '+sumArray(S.cart)+' 件　已读签 '+sumArray(S.scanned)+' 件'+(S.held>=0?'　手中物品尚未入车':''),stockList(false),'<small class="grow">按车上物品计分。少拿、多拿、漏读或空车都可提交。</small>'+btn('close','继续备物')+btn('submitGoods','确认领取','primary'),'large')
+  if(screen==='tasks'){
+   s=modal('任务清单',C.name+'　·　'+S.goods.length+' 种　'+S.goods.reduce((sum,v)=>sum+v.qty,0)+' 件',stockList(false,true),'<small class="grow">'+(S.held>=0?'手中物品尚未入车':'点击名称查看货位')+'</small>'+btn('close','继续备物')+btn('list','核对物品','primary'),'large')
+  }else s=modal('核对物品',C.name+'　·　已放 '+sumArray(S.cart)+' 件　已读签 '+sumArray(S.scanned)+' 件'+(S.held>=0?'　手中物品尚未入车':''),stockList(false),'<small class="grow">按车上物品计分。少拿、多拿、漏读或空车都可提交。</small>'+btn('close','继续备物')+btn('submitGoods','确认领取','primary'),'large')
   hud.innerHTML=s;hud.querySelector('.scroll').scrollTop=q;layoutPins();drawXR();invalidate();return
  }else if(screen==='film'){drawVideo();return}
  else if(screen==='reference')s=referenceModal()

@@ -122,6 +122,7 @@ function doAction(command,ctx={}){
  if(name==='home'&&screen==='scores'&&exam)return returnHome()
  if(name==='change'&&screen==='changing')return nextChange(i)
  if(name==='practice'&&['changing','roles','cases'].includes(screen)){
+  if(screen==='changing')stopAnimation()
   changingRoom.visible=false;examRole=-1;caseChoice=-1;menu('cases');return
  }
  if(name==='roles'&&['roles','cases'].includes(screen)){examRole=-1;caseChoice=-1;screen='roles';renderUI();return}
@@ -147,7 +148,7 @@ function doAction(command,ctx={}){
  if(name==='stagecam'&&!screen&&!motion&&walkingStage()){faceNext(true);return}
  if(name==='stagecam'){if(!motion&&!screen)refresh(true,false);return}
  if(name==='pageXR'){xrPage=Math.max(0,xrPage+i);drawXR();return}
- if(name==='list'&&current===0&&!motion&&!S.done&&(!screen||screen==='check')){screen=screen==='check'?'':'check';renderUI();return}
+ if(name==='list'&&current===0&&!motion&&!S.done&&(!screen||screen==='check'||screen==='tasks')){screen=screen==='tasks'?'check':'tasks';hud.querySelector('.scroll')?.scrollTo(0,0);renderUI();return}
  if(name==='locate'&&current===0&&!motion){screen='';lesson.action(verb,arg,ctx);return}
  if(name==='returnCart'&&current===0&&!motion&&!S.done){lesson.action('ret',i,ctx);return}
  if(name==='submitGoods'&&screen==='check'){screen='';supplyStage.grade();return}

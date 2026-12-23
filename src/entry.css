@@ -20,6 +20,8 @@
 #app .entryActions .primary,.lockerStep .primary{min-width:9em;font-size:1.14rem;font-weight:bold;padding:.78em 1.4em}
 #app .lockerStep,#app .reviewGoods{position:absolute;bottom:3.3vh;display:flex;align-items:center;gap:1rem;background:var(--fog);backdrop-filter:blur(10px);padding:.75rem 1rem;border-radius:1rem;box-shadow:var(--shade);border:1px solid var(--line)}
 #app .lockerStep{left:50%;transform:translateX(-50%);white-space:nowrap}
+#app .heldTasks{position:absolute;right:var(--gap);bottom:calc(5.4rem + 5vh);padding:.24rem .38rem;background:var(--deep);box-shadow:var(--shade);border:1px solid var(--line);border-radius:.8rem}
+#app .heldTasks button.minor{color:white}
 #app .reviewGoods{right:var(--gap);max-width:78vw;color:#e3f7f8}
 #app .emptyGoods{padding:4rem 1rem;text-align:center;color:#c6dae5}
 #app .syncLine{font-size:.92rem;color:#b9dfeb;display:block;margin-top:.63rem}

@@ -57,8 +57,8 @@ add(wallSupply,spareSteel,-1.12,0,3.36);spareSteel.rotation.y=PI;barrier(spareSt
 const labelsWall=group(wallSupply,3.521,0,.71);labelsWall.rotation.y=-PI/2
 fixedSign(labelsWall,0,2.499,0,'器 械 识 别 区',1.25,.175)
 fixedSign(supplyRoom,0,2.515,-3.60,'物 品 领 取 区',1.342,.18)
-const cushionStand=group(filmRoom,-2.635,0,-orSpace.z+.38);cushionStand.name='体位用品 · 不锈钢器械柜'
-fixedSign(filmRoom,-2.635,2.32,-orSpace.z+.035,'体 位 用 品 柜',1.31,.168)
+const cushionStand=group(filmRoom,-3.08,0,-orSpace.z+.38);cushionStand.name='体位用品 · 不锈钢器械柜'
+fixedSign(filmRoom,-3.08,2.372,-orSpace.z+.035,'体 位 用 品 柜',1.31,.168)
 const coverTable=steelTable(filmRoom,-1.67,-1.78,1.14,.752,.959)
 coverTable.name='无菌套准备台'
 const bedCart=model(filmRoom,'BedCart',-1.075,0,-2.776,0,.973);bedCart.name='体位用品推车'

@@ -56,7 +56,7 @@ function navGoal(){
  }
  if(S.mode==='cabinet'&&!S.review&&S.held<0){
   if(Number.isInteger(S.cabFocus))return {p:world(cabinetFrames[S.cabFocus].slot,0,0,.209),name:S.poseData[S.cabFocus][0],reach:1.23}
-  return {p:world(cushionStand,0,1.145,.267),name:'体位垫柜',reach:1.23}
+  return {p:world(cushionStand,.445,1.44,.267),name:'体位垫柜',reach:1.23}
  }
  if(S.mode==='bed'){
   const {tag,k}=poseDesc()
@@ -178,9 +178,10 @@ function carryItem(obj,size=.165,angle=-.24){
  if(!isXR()){hand.position.set(.13,-.105,-.41);hand.rotation.set(1.02,-.1,.05)}
  holdAnim=null
 }
-function refreshCarry(turn=true,speakStep=true,wait=0){
+// Taking, returning and scanning never rotate the player's head. R is opt-in.
+function refreshCarry(speakStep=true){
+ flight=null
  refresh(false,speakStep)
- if(!isXR()&&turn)faceNext(false,wait)
 }
 const suspendedLights=suite.children.filter(o=>o.children.some(q=>q.name==='手术无影灯'))
 function lightsFree(visible){for(const lamps of suspendedLights)lamps.visible=visible}

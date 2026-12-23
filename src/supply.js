@@ -72,9 +72,20 @@ function stockFor(k){
  t.light=box(reader,.105,.005,.004,0,.244,.048,mat(0x39545c),.002)
  t.readerHit=zone(reader,'推车读签器',.341,.427,.176,0,.21,0)
  t.cartHit=zone(t.cart,'推车台面',1.267,.157,.65,.01,.937,0)
+ const board=group(t.cart,.43,.9,-.277);board.rotation.x=-.29
+ box(board,.222,.268,.018,0,.15,0,brushed,.014)
+ box(board,.204,.255,.008,0,.15,.011,0xf3f6f1,.004)
+ t.boardFace=printed(board,.189,.24,0,.15,.018,(g,w,h)=>{
+  g.fillStyle='#fafcfc';g.fillRect(0,0,w,h);g.fillStyle='#096969';g.fillRect(0,44,w,147);lettersAt(g,'任务清单',w/2,116,84)
+  lettersAt(g,course[k].name,w*.5,256,57,'#1d4b59')
+ })
+ const backPage=add(board,t.boardFace.clone(),0,.15,-.013);backPage.rotation.y=PI
+ t.boardHit=zone(board,'任务清单',.243,.278,.047,0,.15,.014)
+ box(board,.09,.025,.022,0,.276,.017,dvDark,.006)
  if(!storage.some(Boolean)){
   add(wallSupply,t.cabinet,-3.256,0,1.588);t.cabinet.rotation.y=PI/2
   const mate=t.cabinet.clone();add(wallSupply,mate,3.25,0,-1.423);mate.rotation.y=-PI/2
+  cabinetPacks.forEach((pack,idx)=>t.makeCabinet(course[idx].pose.length,pack))
   add(steelBank,t.cabinet.clone(),0,0,0).rotation.y=0;barrier(steelBank,2.7,.57)
   const west=steel22.clone();add(wallSupply,west,3.234,0,1.47);west.rotation.y=-PI/2
   barrier(t.cabinet,2.692,.54);barrier(mate,2.69,.54)
@@ -113,8 +124,20 @@ function stockGrade(b){
  })
  return {type,qty,miss,extra,unread,score:(type+qty)*10/n}
 }
+function updateBoard(){
+ const need=S.goods.reduce((a,g)=>a+g.qty,0),put=sumArray(S.cart),read=sumArray(S.scanned)
+ updatePrint(stock.boardFace,(g,w,h)=>{
+  g.fillStyle='#f4f6f4';g.fillRect(0,0,w,h);g.fillStyle='#096969';g.fillRect(0,44,w,147);lettersAt(g,'任务清单',w/2,116,84)
+  lettersAt(g,C.name,w*.5,250,54,'#1d4b59')
+  const gap=stockGrade(S)
+  ;[['目标',need],['已放',put],['已读签',read],['缺少',gap.miss],['多放',gap.extra]].forEach(([t,n],i)=>{
+   const y=350+i*114;g.fillStyle='#d3dddf';g.fillRect(40,y+52,w-80,3)
+   lettersAt(g,t,52,y,58,'#35525d','left');lettersAt(g,n+' 件',w-52,y,62,i>2&&n?'#a3541a':'#0b5f5c','right')
+  })
+ })
+}
 function drawCart(){
- const t=stock;updateReader()
+ const t=stock;updateReader();updateBoard()
  t.samples.forEach((sample,i)=>{if(sample)sample.visible=i!==S.held})
  t.load.clear()
  S.cart.forEach((q,i)=>{
@@ -147,9 +170,9 @@ function briefStock(){
  const cars=sumArray(S.cart),kinds=S.cart.filter(Boolean).length
  return '<span class="statusline">推车 <strong>'+kinds+'</strong> / '+S.goods.length+' 种　<strong>'+cars+'</strong> / '+S.goods.reduce((a,g)=>a+g.qty,0)+' 件</span>'
 }
-function stockList(review=false){
+function stockList(review=false,full=review){
  const rows=c=>S.goods.map((a,i)=>{
-  if(a.cabId!==c||!review&&!S.cart[i])return ''
+  if(a.cabId!==c||!full&&!S.cart[i])return ''
   const q=S.cart[i],read=S.scanned[i],d=q-a.qty
   const gap=d<0?'<b class="amber">少 '+-d+'</b>':d>0?'<b class="amber">多 '+d+'</b>':read<q?'<b class="amber">漏读 '+(q-read)+'</b>':'<b class="fit">齐</b>'
   return '<div class="stockrow '+(d||read!==q?q||review?'need':'':'ok')+'">'+(review?'<span class="slot">'+a.slot+'</span><span class="name">'+a.name+'</span>':btn('locate:slot:'+i,'<small>'+a.slot+'</small> '+a.name,'stockname'))+'<span class="qty">'+a.qty+'</span><span class="qty">'+q+'</span><span class="qty'+(read<q?' amber':'')+'">'+read+'</span><span class="qty gap">'+gap+'</span>'+(review?'':'<span class="act">'+(q?btn('returnCart:'+i,'退回','linkbtn','aria-label="退回 '+a.name+'"'):'')+'</span>')+'</div>'
@@ -158,7 +181,7 @@ function stockList(review=false){
   let need=0,put=0;S.goods.forEach((a,i)=>{if(a.cabId===c){need+=a.qty;put+=S.cart[i]}})
   return '<summary><b>'+cabNames[c]+'</b><small>'+put+' / '+need+' 件</small></summary><div class="stockrow head"><span class="name">货位 · 名称</span><span class="qty">目标</span><span class="qty">已放</span><span class="qty">已读</span><span class="qty gap">差额</span>'+(review?'':'<span class="act"></span>')+'</div>'
  }
- if(!review&&!S.cart.some(Boolean))return '<div class="emptyGoods">推车上暂无物品</div>'
+ if(!full&&!S.cart.some(Boolean))return '<div class="emptyGoods">推车上暂无物品</div>'
  return '<div class="stockcols">'+cabNames.map((name,c)=>'<details open>'+head(c)+rows(c)+'</details>').join('')+'</div>'
 }
 const supplyStage={
@@ -175,6 +198,7 @@ const supplyStage={
   const t=stock
   drawCart();hideHeld()
   if(S.held<0){
+   hit(coachZone,'list','带教护士 · 查看任务清单');hit(t.boardHit,'list','展开任务清单',{priority:.15})
    t.hitSlots.forEach((o,i)=>hit(o,'x:pick:'+i,S.goods[i].slot+'　'+S.goods[i].name))
    if(S.view==='focus'&&S.focus>=0)pin(()=>world(t.targets[S.focus],0,.244,.22),'拿取 '+S.goods[S.focus].name,'x:pick:'+S.focus,'active')
    hit(t.cartHit,'x:check','核对已放物品')
@@ -198,11 +222,11 @@ const supplyStage={
   if(v==='pick'){
    if(S.held>=0||!S.goods[i]||!reachShelf(i))return
    yieldWay(instructor)
-   S.stoop=false
+   flight=null
    S.lastView=['surg','robot'].includes(S.view)?S.view:'all'
    S.held=i;S.read=false;S.batch=1;S.view='cart'
    const from=stock.samples[i];from.updateWorldMatrix(true,false);const at=from.matrixWorld.clone()
-   refreshCarry(true,true,.36);carryFrom(at);tone(640);say('已拿起 '+S.goods[i].name);return
+   refreshCarry();carryFrom(at);tone(640);say('已拿起 '+S.goods[i].name);return
   }
   if(v==='plus'||v==='minus'){
    const val=clamp(S.batch+(v==='plus'?1:-1),1,12)
@@ -225,7 +249,7 @@ const supplyStage={
    placeHeld(stock.cart,obj,V(-.46,1.105,-.235+dir*.2),new T.Euler(.22,dir>0?0:PI,0,'YXZ'),445,()=>{
     S.read=true;tone(930)
     obj.updateWorldMatrix(true,false);const at=obj.matrixWorld.clone()
-    refreshCarry(true,false);carryFrom(at,true);say(S.goods[S.held].name+' × '+S.batch+'　读签成功')
+    refreshCarry(false);carryFrom(at,true);say(S.goods[S.held].name+' × '+S.batch+'　读签成功')
    },.76);return
   }
   if(v==='place'&&S.held>=0){
@@ -238,7 +262,7 @@ const supplyStage={
     S.face[idx]=face;S.cart[idx]+=q;if(code)S.scanned[idx]+=q
     addEvent(S.goods[idx].name+' × '+q,0,code?'读签后入车':'漏读签入车',code?'ok':'miss')
     S.held=-1;S.read=false;S.view=S.lastView||'all';S.focus=-1;S.step++
-    tone(code?760:420);refreshCarry(false,false);say(S.goods[idx].name+' × '+q+(code?'　已放入推车':'　漏读签入车，可在清单中退回重读'),!code)
+    tone(code?760:420);refreshCarry(false);say(S.goods[idx].name+' × '+q+(code?'　已放入推车':'　漏读签入车，可在清单中退回重读'),!code)
    },scale);return
   }
   if(v==='check'){screen='check';renderUI();return}
@@ -258,7 +282,8 @@ const supplyStage={
  },
  skip(){this.grade()},
  ui(){
-  if(S.held>=0)return dockBar('<div class="focusname"><small>目标 '+S.goods[S.held].qty+' 件　已放 '+S.cart[S.held]+' 件</small><b>'+S.goods[S.held].name+'</b></div>'+batchControl()+btn('x:store',keyLabel('F','放回'))+(S.read?btn('x:place',keyLabel('E','放入推车'),'primary'):btn('x:scan',keyLabel('E','读签'),'primary')+btn('x:place','漏读放入','muted')))
-  return '<div class="reviewGoods">'+briefStock()+btn('x:check',ico('list')+'核对物品','primary')+'</div>'
+  const tasks=btn('list',ico('list')+'任务清单','minor')
+  if(S.held>=0)return '<div class="heldTasks">'+tasks+'</div>'+dockBar('<div class="focusname"><small>目标 '+S.goods[S.held].qty+' 件　已放 '+S.cart[S.held]+' 件</small><b>'+S.goods[S.held].name+'</b></div>'+batchControl()+btn('x:store',keyLabel('F','放回'))+(S.read?btn('x:place',keyLabel('E','放入推车'),'primary'):btn('x:scan',keyLabel('E','读签'),'primary')+btn('x:place','漏读放入','muted')))
+  return '<div class="reviewGoods">'+briefStock()+tasks+btn('x:check','核对物品','primary')+'</div>'
  }
 }

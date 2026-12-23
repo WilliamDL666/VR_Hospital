@@ -194,9 +194,11 @@ window.addEventListener('keydown',e=>{
  if(e.key==='F1'){e.preventDefault();if(current>=0&&!videoOpen&&!screen)doAction('panel:help');return}
  if(e.key==='Escape'){if(!motion){if(screen)closeMenu();else if(current>=0){if(exam){back='';menu('help')}else menu('levels')}}return}
  if(e.repeat)return
+ if(screen==='changing'&&(e.code==='KeyE'||(e.code==='Enter'&&!e.target.closest('button')))){e.preventDefault();nextChange(changeStep);return}
  if(screen==='cases'&&['Digit1','Digit2'].includes(e.code)){doAction('pickCase:'+(+e.key-1));return}
  if(videoOpen&&e.code==='Space'){e.preventDefault();mediaAction('play');return}
  if(screen==='complete'&&e.code==='Enter'){e.preventDefault();nextStage();return}
+ if(screen==='tasks'&&e.code==='KeyL'){closeMenu();return}
  if(blockStage())return
  pressedKeys.add(e.code)
  if(['Space','Enter','ArrowLeft','ArrowRight','ArrowDown','ArrowUp'].includes(e.code))e.preventDefault()

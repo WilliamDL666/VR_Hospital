@@ -104,22 +104,34 @@ function setAim(){
  crosshair.position.set(x,siteY(op,x,z)+.0019,z)
  alignLayer.visible=true
 }
+// Move the rails clear of the field while aligning. Keep the fourth rail parked high
+// in the three-arm case, independent of the number of active trocars.
+function clearApproach(t){
+ for(const [i,c] of film.controllers.entries()){
+  c.move(V((i-1.5)*.441,1.404+.055*(i%2),.55+.21*(i%2)),t,3)
+ }
+}
 function targetCam(){
- const p=world(patient,op?-.004:0,op?1.235:1.106,op?.418:.45)
- const e=p.clone().add(V(0,op?.608:.535,.024))
+ // Keep the shafts apart from their skin contacts and reserve room for the pendant.
+ const centre=portals[1].g.position
+ const offset=isXR()?0:Math.min(.093,.048*camera.aspect)
+ const p=world(patient,(op?-.049:.006)+offset,centre.y+.031,op?.449:.444)
+ const e=p.clone().add(op?V(.013,.516,.351):V(0,.36,.415))
  alignCam.position.copy(e);alignCam.lookAt(p);alignCam.updateMatrixWorld()
  if(isXR())return
- fly(e,p,42,true)
+ fly(e,p,38,true)
 }
 function armDriveView(){
  viewLocal(film.root,[-.004,1.545,-2.14],[0,1.20,-1.656],33,true)
 }
 function driveSurface(){
  const active=S.enabler!=null
- return '<section class="drivepanel panelbox"><div class="row between"><h3>双手定位</h3>'+btn('info:hold','握持图','linkbtn')+'</div><p class="dim">按住 Q 或左侧使能键，同时按方向键或右侧方向盘。</p>'+
- '<div class="handboxes">'+btn('enable','<span>按住使能<br><small>Q</small></span>',active?'selected':'','data-latch="1" id="enableKey"')+
+ return '<section class="drivepanel panelbox"><div class="row between"><h3>双手定位</h3>'+btn('info:hold','放大实物图','linkbtn')+'</div>'+
+ '<div class="realControl"><img alt="车尾控制器实拍" draggable="false" src="'+refPhotos.hold.src+'">'+
+ btn('enable','使能 Q',active?'selected':'','data-latch="1" id="enableKey" aria-label="按住使能 Q"')+
  '<div class="dpad">'+['←','→','↑','↓'].map((t,i)=>btn('nav:'+i,t,'dkey k'+i,'data-latch="1" aria-label="'+moveLabels[i]+'"')).join('')+'</div></div>'+
- '<div class="row between"><small id="driveState">等待双手同时操作</small>'+btn('x:confirm','确认位置','linkbtn')+'</div><progress id="acquire" max=".55" value="0"></progress></section>'
+ '<small class="dim">按住 Q 配合方向键，或双手按图操作</small>'+
+ '<div class="row between"><small id="driveState">等待双手操作</small>'+btn('x:confirm','确认位置','linkbtn')+'</div><progress id="acquire" max=".55" value="0"></progress></section>'
 }
 function driveManip(z,ctx){
  if(!ctx.uv)return
@@ -142,7 +154,9 @@ const driveStage={
   this.release();places.visible=a==='place';alignLayer.visible=a==='laser'||a==='complete'
   if(a==='place'||S.push?.sealed&&!S.push.skipped)placePush();else placeCart(op?'renal':'prostate')
   procedureBed.visible=alignLayer.visible;bedPatient.visible=!procedureBed.visible
-  setPorts(activeArms());exposeSites(activeArms(),false);armSet(a==='laser'||a==='complete'?'ready':'stow',activeArms())
+  setPorts(alignLayer.visible?activeArms():0)
+  if(alignLayer.visible)clearApproach(1)
+  else armSet('stow')
   paintPad(S);wireBench.visible=false
   if(a==='place'){
    pushShow(reframe)
@@ -196,7 +210,7 @@ const driveStage={
   logAnswer('区域与入路',10,ok,(ok?'对接完成　':'应选 ')+note,skip)
   S.modeId=op?4:5;S.sideId=op?0:2;S.off=S.stop=false
   if(isXR())armDriveView();else proCamera()
-  animate(skip?340:1520,t=>{for(let i=0;i<activeArms();i++)poseRail(i,'stow',1-t)},()=>{
+  animate(skip?340:1520,t=>{if(t<.6){for(let i=0;i<4;i++)poseRail(i,'stow',1-t/.6)}else clearApproach((t-.6)/.4)},()=>{
    S.phase='laser';S.step=2;refresh(true)
   })
  },
@@ -231,7 +245,10 @@ const driveStage={
   if(!S)return
   const enable=S.enabler!=null,dual=enable&&S.stick!=null
   if($('enableKey'))$('enableKey').classList.toggle('selected',enable)
-  if($('driveState'))$('driveState').textContent=dual?'双手控制中':enable?'已使能，操作方向盘':S.started?'光标已停止':'等待双手同时操作'
+  if($('driveState')){
+   const status=dual?'双手控制中':enable?'已使能，操作方向盘':S.started?'光标已停止':'等待双手操作'
+   if($('driveState').textContent!==status)$('driveState').textContent=status
+  }
   if($('acquire'))$('acquire').value=S.aimed
  },
  tick(dt){
@@ -272,7 +289,7 @@ const driveStage={
    const options=S.modeId<0?regionZh.map((a,i)=>btn('x:mode:'+i,a+'　'+regionModes[i])):(S.modeId===4?[0,2]:[0,1,2]).map(i=>btn('x:side:'+i,sideZh[i],i===S.sideId?'selected':''))
    return (expanded?side('屏幕选项','<div class="options">'+options.join('')+'</div>'):'')+dockBar(btn('x:pad',S.fullPad?'放大屏幕':'查看手控器')+btn('toggle','辅助选项')+(S.modeId>=0?btn('x:choose','重选区域'):'')+pass+(S.sideId>=0?btn('x:deploy','对接','primary'):''))
   }
-  if(S.phase==='laser')return driveSurface()+dockBar(btn('info:hold','双手操作图')+pass)
+  if(S.phase==='laser')return driveSurface()+dockBar(pass)
   return dockBar(btn('x:finish','完成操作','primary'))
  }
 }

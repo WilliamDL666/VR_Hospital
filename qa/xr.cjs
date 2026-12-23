@@ -25,12 +25,18 @@ function simulate(){
    xrPress(h)
    if(!keep)xrRelease(h)
   }
-  xrCenter();drawXR();tap('practice');screenshot('xr-cases');tap('pickCase:0');screenshot('xr-levels')
+  xrCenter();drawXR();screenshot('xr-gate')
+  for(let i=0;i<7;i++)tap('change:'+i)
+  ok('gate to roles',screen==='roles')
+  tap('practice');screenshot('xr-cases');tap('pickCase:0');screenshot('xr-levels')
   tap('level:0');ok('supplies',current===0&&!screen)
   const at=standPoint();left.source.gamepad.axes[3]=-1
   for(let i=0;i<8;i++)xrMove(left,.04)
   ok('stick walking',standPoint().distanceTo(at)>.18)
   left.source.gamepad.axes[3]=0
+  tap('list')
+  ok('all goods in XR',screen==='tasks'&&xrPanelValues().list.filter(x=>x.cmd.startsWith('locate:slot:')).length===32)
+  screenshot('xr-tasks');tap('pageXR:1');tap('close')
   tap('x:check');ok('cart opens',screen==='check')
   screenshot('xr-notes');tap('close')
   // Approach one real stock location, raycast a controller trigger, then squeeze to return.

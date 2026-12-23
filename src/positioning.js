@@ -215,56 +215,31 @@ const turnDoctor=crew(personAid,'Doctor',.653,1.062,-2.24,.1)
 const turnNurse=crew(personAid,'Nurse',-.02,1.838,PI,.649)
 const cabinetFrames=[],cabinetPacks=[],bedBin=group(bedCart),bedTagHits=[]
 const bedTop=zone(bedCart,'体位用品车',1.074,.157,.617,0,.866,.011)
-const wardBoxes=group(cushionStand)
-const cabinetSteel=mat(0x93a1a9,.34,.61),cabinetEdge=mat(0xc6d3da,.23,.72)
-for(let i=0;i<=3;i++){
- const x=(i-1.5)*.608
- box(wardBoxes,.028,2.141,.043,x,1.081,.297,cabinetSteel,.005)
- if(i<3){
-  const dx=x+.304
-  box(wardBoxes,.598,.14,.568,dx,.087,.009,cabinetSteel,.006)
-  box(wardBoxes,.585,.108,.015,dx,.095,.302,brushed,.006)
-  box(wardBoxes,.112,.017,.022,dx,.111,.319,dvDark,.005)
- }
-}
-for(let j=0;j<5;j++){
- box(wardBoxes,1.89,.058,.031,0,.174+j*.49,.295,cabinetSteel,.006)
- box(wardBoxes,1.89,.008,.014,0,.196+j*.49,.311,cabinetEdge,.003)
-}
-box(wardBoxes,1.906,.062,.64,0,2.17,0,cabinetEdge,.011)
-for(let x of [-.92,.92]){
- box(wardBoxes,.036,2.155,.598,x,1.08,0,cabinetSteel,.011)
- for(let z of [-.249,.249])axial(wardBoxes,V(x,0,z),V(x,.168,z),.024,dvDark)
-}
-box(wardBoxes,1.823,1.973,.024,0,1.108,-.281,mat(0x566978,.41,.58))
-for(let j=0;j<5;j++)box(wardBoxes,1.86,.044,.612,0,.174+j*.49,0,cabinetSteel,.008)
-for(let x of [-.302,.302])box(wardBoxes,.026,1.963,.573,x,1.152,0,brushed,.007)
-for(let i=0;i<12;i++){
- let x=(i%3-1)*.607,y=1.67-Math.floor(i/3)*.49
- let a=group(wardBoxes,x,y,0)
- const slot=zone(a,'体位用品',.571,.443,.567,0,.156,.019)
+// Two glass doors on the left, four product columns on open shelves.
+// Matches the equipment cabinet in shelves.js, including its shelf heights.
+for(let i=0;i<Math.max(...course.map(c=>c.pose.length));i++){
+ const x=Math.floor((i%4)/2)*.89+(i%2-.5)*.413,y=.789+(3-Math.floor(i/4))*.365
+ const a=group(cushionStand,x,y,0)
+ const slot=zone(a,'体位用品',.403,.345,.446,0,.144,.027)
  cabinetFrames.push({a,slot})
 }
-barrier(cushionStand,1.896,.615)
-contact(cushionStand,0,.003,0,2.768,1.224,.71)
+barrier(cushionStand,2.7,.55)
+contact(cushionStand,0,.003,0,3.478,1.176,.71)
 for(let k=0;k<2;k++){
- const all=group(cushionStand)
- course[k].pose.forEach(([name],i)=>{
-  const h=cabinetFrames[i].a,g=group(all,h.position.x,h.position.y,0)
-  let item=normalizeItem(stockModels[poseKeys[k][i]],.477,.311,.448)
-  if(item.userData.size[1]<.099){
-   const b=add(g,item.clone(),-.004,item.userData.size[1]+.002,-.007);b.rotation.y=.042
+ const pack=group(cushionStand)
+ course[k].pose.forEach(([name,qty],i)=>{
+  const p=cabinetFrames[i].a.position,g=group(pack,p.x,p.y,0)
+  const item=normalizeItem(stockModels[poseKeys[k][i]],.364,.267,.391)
+  const [w,h,d]=item.userData.size
+  for(let j=0;j<qty&&j*(h+.005)+h<.296;j++){
+   const placed=add(g,j?item.clone():item,0,.004+j*(h+.005),.213-d*.5-j*.007)
+   placed.rotation.y=j*.03
   }
-  add(g,item,0,.003,.028);contact(g,0,.0015,.028,Math.min(.56,item.userData.size[0]*1.35+.04),Math.min(.55,item.userData.size[2]*1.35+.04),.6)
-  sign(g,.561,.067,0,-.034,.327,name,'#195262',68)
+  contact(g,0,.001,.213-d*.5,Math.min(.405,w*1.24),Math.min(.421,d*1.24),.62)
+  box(g,.391,.059,.012,0,-.016,.258,brushed,.004)
+  sign(g,.384,.051,0,-.016,.265,name,'#195262',68)
  })
- for(let i=course[k].pose.length;i<cabinetFrames.length;i++){
-  const p=cabinetFrames[i].a.position,g=group(all,p.x,p.y,0)
-  box(g,.573,.428,.032,0,.217,.282,brushed,.007)
-  for(const x of [-.057,.057])box(g,.015,.016,.035,x,.358,.313,cabinetSteel,.004)
-  box(g,.146,.017,.014,0,.358,.334,cabinetEdge,.005)
- }
- cabinetPacks.push(all);all.visible=k===0
+ cabinetPacks.push(pack);pack.visible=k===0
 }
 const poseHit=zone(bodyRoot,'床侧操作',.93,.546,2.14,0,.186,0)
 const poseTargets={board:[.342,.17,.238],legs:[0,.189,-.492],turn:[0,.308,.15],pillow:[0,.146,.768],pad:[.145,.185,.514],brace:[.246,.165,.63],scarf:[0,.256,.604],belt:[.113,.234,-.397],leg:[.134,.106,-.606],change:[0,.259,.201],quilt:[0,.26,.093],support:[-.406,.044,.43],cotton:[-.545,.148,.426],forearm:[-.43,.214,.413],ankles:[0,.161,-.852],lower:[-.072,.077,-.565],sand:[-.26,.161,.13],backpad:[.179,.175,.236],stops:[.308,.106,.162],lumbar:[.246,.216,.205]}
@@ -364,15 +339,15 @@ const positionStage={
   if(v==='film')return openVideo(1)
   if(S.mode==='pose')return handleQuiz(S.poseQ,v,i,ok=>{S.mode='cabinet';S.posed=ok;refresh(true)})
   if(S.mode==='cabinet'){
-   if(v==='pick'&&S.held<0&&!S.review){if(!reachBedItem(i))return;S.stoop=false;S.held=i;S.batch=1;S.cabFocus=null;S.review=false;refreshCarry();return}
+   if(v==='pick'&&S.held<0&&!S.review){if(!reachBedItem(i))return;flight=null;S.held=i;S.batch=1;S.cabFocus=null;S.review=false;refreshCarry();return}
    if(v==='plus'||v==='minus'){S.batch=clamp(S.batch+(v==='plus'?1:-1),1,8);renderUI();return}
    if(v==='ret'){S.qty[i]=0;say('已退回 '+S.poseData[i][0]);refresh(false,false);return}
-   if(v==='store'){S.held=-1;refreshCarry(true,false);return}
+   if(v==='store'){S.held=-1;refreshCarry(false);return}
    if(v==='place'&&S.held>=0){
     if(!canReach(bedTop,1.18,'体位用品车'))return
     const ind=S.held,pick=normalizeItem(stockModels[poseKeys[op][ind]],.252,.135,.183)
     placeHeld(bedCart,pick,poseLoadPoint(),0,417,()=>{
-      S.qty[ind]+=S.batch;S.held=-1;say('已放入 '+S.poseData[ind][0]+' × '+S.batch);refreshCarry(true,false)
+      S.qty[ind]+=S.batch;S.held=-1;say('已放入 '+S.poseData[ind][0]+' × '+S.batch);refreshCarry(false)
     });return
    }
    if(v==='review'||v==='resume'){S.review=v==='review';refresh(true);return}
@@ -380,13 +355,13 @@ const positionStage={
   }
   if(S.mode==='bed'){
    const {k,tag}=poseDesc()
-   if(v==='store'&&S.held>=0){S.held=-1;refreshCarry(true,false);say('已放回推车');return}
+   if(v==='store'&&S.held>=0){S.held=-1;refreshCarry(false);say('已放回推车');return}
    if(v==='fromcart'){
      if(k<0||S.held>=0)return
      const take=bedTagHits.find(a=>a[0]===i)
      if(!canReach(take?.[1]||bedTop,1.21,'推车用品'))return
     if(k!==i){say('当前步骤用'+S.poseData[k][0]+'，请改取这件',true);return}
-     S.held=i;S.stoop=false;refreshCarry();return
+     S.held=i;flight=null;refreshCarry();return
    }
    if(v==='apply'&&tag!=='done'&&(k<0||S.held===k)&&canReach(poseZones[tag],1.25,'床旁操作点'))this.perform()
    if(v==='finish'&&tag==='done')finishStage('床旁操作完成 '+S.performed+' / '+S.actions.length+' 项')

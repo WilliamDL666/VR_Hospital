@@ -14,7 +14,7 @@ function railStudy(i){
  viewLocal(c.rail,[-.83,.316,.392],[-.035,.282,-.052],54,true)
 }
 function showStow(){
- theatre.visible=false;sterileAssist.visible=false;viewLocal(film.root,[.001,1.244,3.992],[0,1.205,-.13],45,true)
+ theatre.visible=true;sterileAssist.visible=false;viewLocal(film.root,[1.88,1.592,4.37],[-.02,1.096,.45],47,true)
 }
 function finalFold(t){
  for(let i=0;i<4;i++)poseRail(i,'stow',sm((t-.061*(3-i))/.811))
@@ -118,12 +118,19 @@ function connectView(){
  if(S.view==='energy')return viewLocal(vt,[.091,1.418,.794],[.098,1.404,.211],43,true)
  return viewLocal(vt,[.032,1.252,1.183],[.038,1.203,.173],53,true)
 }
+const validSocket=(lead,port)=>lead===port||(lead===0&&port===5)
+const socketHint=i=>i===0?'左上单极 1 或右上单极 2':sockets28[i][5]
+function routeMonopolar(port){
+ const home=sockets28[0],end=sockets28[port]
+ wires[0].position.set(end[0]-home[0],end[1]-home[1],0)
+}
 function updateWires(){
+ routeMonopolar(S.monoPort)
  wireBench.visible=true;screenLive.visible=S.linked[4]
  for(let i=0;i<5;i++){wires[i].visible=!!S.linked[i];plugs[i].g.visible=!S.linked[i]&&S.held!==i}
 }
 const cablesStage={
- init(){S.linked=Array(5).fill(false);S.passed=Array(5).fill(false);S.view='all';S.lastCable=-1;S.penalties=Array(5).fill(false)},
+ init(){S.monoPort=0;S.linked=Array(5).fill(false);S.passed=Array(5).fill(false);S.view='all';S.lastCable=-1;S.penalties=Array(5).fill(false)},
  progress(){return S.linked.filter(Boolean).length+' / 5'},
  prompt(){
   if(S.review)return '接线核对完成，查看监视器状态'
@@ -150,15 +157,16 @@ const cablesStage={
   if(['tray','all','face','base','energy','monitor'].includes(v)){S.view=v;refresh(true,false);return}
   if(v==='plug'&&S.held>=0){
    const a=S.held
-   if(a!==i){
-    voiceFeedback(false);if(!S.penalties[a]){S.penalties[a]=true;addEvent(leads28[a]+'错接',0,'应接 '+sockets28[a][5],'miss')}
-    say(leads28[a]+'插不进'+socketNames[i]+'，请改接'+sockets28[a][5],true);tone(230);return
+   if(!validSocket(a,i)){
+    voiceFeedback(false);if(!S.penalties[a]){S.penalties[a]=true;addEvent(leads28[a]+'错接',0,'应接 '+socketHint(a),'miss')}
+    say(leads28[a]+'插不进'+socketNames[i]+'，请改接'+socketHint(a),true);tone(230);return
    }
+   if(a===0){S.monoPort=i;routeMonopolar(i)}
    wires[a].visible=true;const plug=wires[a]
    animate(505,k=>{plug.position.z=(1-k)*.135},()=>{
     plug.position.z=0;S.linked[a]=true;S.held=-1;S.lastCable=a;S.step++
     const n=S.penalties[a]?0:4
-    voiceFeedback(true);addEvent(leads28[a],n,sockets28[a][5]+(n?'':'，纠错后接入'))
+    voiceFeedback(true);addEvent(leads28[a],n,sockets28[i][5]+(n?'':'，纠错后接入'))
     tone();say((a===4?'镜头信号已接入，监视器亮起':leads28[a]+'已接入')+(n?'　+4 分':''))
     S.view=a===4?'monitor':'face'
     this.review()
@@ -170,7 +178,7 @@ const cablesStage={
   if(S.review)return this.action('finish')
   let i=S.held>=0?S.held:S.linked.findIndex((v,i)=>!v&&!S.passed[i])
   if(i===-1)return
-  addEvent(leads28[i],0,sockets28[i][5],'omit');S.passed[i]=true;S.held=-1;S.step++;this.review()
+  addEvent(leads28[i],0,socketHint(i),'omit');S.passed[i]=true;S.held=-1;S.step++;this.review()
  },
  ui(){
   const cableList=leads28.map((l,i)=>btn('x:lead:'+i,'<i class="dot" style="background:'+wireColors[i]+'"></i>'+l+(S.linked[i]?'　✓':S.passed[i]?'　跳过':''),i===S.held?'selected':'',S.linked[i]||S.passed[i]?'disabled':'')).join('')

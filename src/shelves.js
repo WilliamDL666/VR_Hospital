@@ -297,6 +297,9 @@ window.buildStock = function buildStock(names,slotIndex,stockOrder,readyPacks,ca
   // The lower deck stays clear: later packages are laid here.
   c.rounded(0,.2765,0,1.21,.003,.59,.02,0x5b7f8c,0,0,4);
   c.flush(cart);
+  // The OR positioning cabinet uses this very same frame. Only the contents
+  // of the first reserved open bays are replaced by interactive products.
+  function makeCabinet(reserved=0,unit=cabinet){
   const f=new Batch();
   f.box(0,.061,-.016,2.64,.118,.479,0x394852,1);
   f.box(0,.448,-.014,2.68,.664,.486,slate,1);
@@ -326,6 +329,7 @@ window.buildStock = function buildStock(names,slotIndex,stockOrder,readyPacks,ca
       for(let p=0;p<2;p++){
         let x=(t-1)*.89+(p-.5)*.413;
         f.ao(x,y+.002,0,.479,.518);
+        if(t>0&&(3-j)*4+(t-1)*2+p<reserved)continue;
         if(j===0||j===3&&p===1||t===0&&j===1){
           crate(f,x,y,-.003,.383,.235,.404,(j+t+p)%2?0x829298:0x306c7d);
           if((p+t+j)%3===0)f.box(x,y+.264,0,.358,.05,.371,fog);
@@ -340,6 +344,8 @@ window.buildStock = function buildStock(names,slotIndex,stockOrder,readyPacks,ca
     }
   }
   
-  f.flush(cabinet);
-  return {rack,cart,cabinet,targets,points,makeItem};
+  f.flush(unit);
+  }
+  makeCabinet();
+  return {rack,cart,cabinet,targets,points,makeItem,makeCabinet};
 };

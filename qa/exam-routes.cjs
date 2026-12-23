@@ -5,7 +5,7 @@ const assert=require('node:assert/strict'),{runLesson}=require('./play.cjs'),{le
  const ev=s=>p.evaluate(s=>qa.eval(s),s)
  async function frame(k){await ev("qa.frame()");await snap(p,'31-'+k)}
  try{
-  await ev("qa.fast(true);qa.sound(false);window.moves=("+learnWalk+")();doAction('change:0');doAction('change:1');doAction('change:2')")
+  await ev("qa.fast(true);qa.sound(false);window.moves=("+learnWalk+")();changingActions.forEach((_,i)=>doAction('change:'+i))")
   for(const op of [0,1])for(const role of [0,1]){
    if(op||role)await ev("doAction('roles')")
    await ev("doAction('role:"+role+"')")
