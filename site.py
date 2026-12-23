@@ -23,15 +23,15 @@ def pack(key,data):
   files.append(name)
  return files
 parts={}
-for file in ['graphics','hospital','detail']:
+for file in ['graphics','hospital','intake','detail']:
  lines=(src/(file+'.js')).read_bytes().splitlines()
  for line in lines:
   if not line.strip():continue
   name,v=line.split(b'=',1)
   k=name.decode().replace('window.','')
-  assert k in ['packed','localModels','localSurfaces','detailIndices']
+  assert k in ['packed','localModels','localSurfaces','intakeRooms','detailIndices']
   parts[k]=pack(k,v.rstrip(b';'))
-assert len(parts)==4
+assert len(parts)==5
 media=[]
 for i,key in enumerate(['video0','video1','demo_web']):
  data=(src/(key+'.mp4')).read_bytes()

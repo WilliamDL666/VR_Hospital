@@ -27,6 +27,8 @@ def main():
   textures={p.stem:'data:image/'+('jpeg' if p.suffix.lower() in ('.jpg','.jpeg') else p.suffix[1:])+';base64,'+b64(p.read_bytes()) for p in artPaths}
   write(art,'window.localModels='+js(models)+';\nwindow.localSurfaces='+js(textures)+';\n')
  blocks.append(art)
+ write(dev/'intake.js','window.intakeRooms="'+b64((d/'art'/'intake.rooms').read_bytes())+'";')
+ blocks.append(dev/'intake.js')
  if (dev/'indices.json').exists():
   write(dev/'detail.js','window.detailIndices='+txt(dev/'indices.json')+';')
   blocks.append(dev/'detail.js')

@@ -83,9 +83,11 @@ const plugs=leads28.map((label,i)=>{
  const nose=group(g,0,0,-.148)
  if(i<2){
   box(nose,i?.066:.057,.025,.071,0,.014,0,shade,.009)
+  for(let j=0;j<5;j++)box(nose,i?.048:.041,.002,.0026,0,.026,-.007+.005*j,shade,.001)
   box(nose,.055,.02,.024,0,.014,-.035,dvDark,.004)
   for(let t of [-1,1])axial(nose,V(t*.016,.014,-.058),V(t*.016,.014,-.029),.005,chrome)
  }else if(i===2){
+  for(let j=0;j<4;j++)box(nose,.021,.002,.0023,0,.026,-.004+.005*j,shade,.001)
   box(nose,.031,.021,.057,0,.016,0,shade,.006);box(nose,.025,.013,.027,0,.018,-.032,brushed,.003)
  }else{
   axial(nose,V(0,.027,-.047),V(0,.027,.032),.021,dvWhite,.016)
@@ -100,23 +102,74 @@ const plugs=leads28.map((label,i)=>{
  }
  pipe(g,cord,i===3?.0056:.0034,shade)
  const tag=sign(g,.111,.035,0,.006,.19,['单极','双极','负极板','气腹管','镜头'][i],'#143b4d',142);tag.rotation.x=-PI*.5
- const pick=zone(g,label,.114,.125,.421,0,.015,0)
- return {g,pick,nose}
+ const pick=zone(g,label,.115,.018,.419,0,.017,0)
+ return {g,pick,nose,shade}
 })
 wireBench.visible=false
 const connIndicator=group(vt)
 const wireHalo=box(connIndicator,.042,.004,.004,0,0,0,flat(0x51ffe4),.001);connIndicator.visible=false
-function scopeView(){
- viewLocal(vt,[.083,2.007,.857],[.082,2.011,.113],36,true)
+// A lead is a physical plug from the tray, with the sheath and strain relief
+// extending past the fingers. The other end stays out of the interaction area.
+const connectorModels=plugs.map(({nose,shade},i)=>{
+ const part=group(new T.Group()),h=i>2?.027:i===2?.016:.014
+ const tip=tinyClone(nose);tip.position.y=-h;part.add(tip)
+ const z=i>2?.053:i===2?.025:.032,width=i===3?.0078:i===4?.0064:.005
+ axial(part,V(0,0,z-.003),V(0,0,z+.031),width*1.74,shade,width*1.31)
+ for(let j=0;j<4;j++)axial(part,V(0,0,z+.003+j*.006),V(0,0,z+.005+j*.006),width*(1.91-j*.13),shade)
+ pipe(part,[V(0,0,z+.024),V(0,-.004,z+.065),V(.022,-.031,z+.117),V(.047,-.103,z+.153),V(.057,-.266,z+.172),V(.048,-.507,z+.192)],width,shade)
+ part.name=leads28[i];part.userData.size=[.051,.028,.095];part.userData.cable=i
+ part.traverse(o=>{o.castShadow=o.receiveShadow=false})
+ return part
+})
+function cableGrip(){
+ if(current!==7||!S||S.held<0||!hand.visible)return
+ const h=isXR()&&(xrHands.find(x=>x.id===pickupHand&&x.hand.visible)||xrHands.find(x=>x.hand.visible))
+ const host=h?h.hand:camera
+ if(hand.parent!==host)host.add(hand)
+ if(h){
+  hand.scale.setScalar(1);hand.position.set(0,.018,-.128);hand.rotation.set(.19,0,0)
+ }else{
+  const height=2*Math.tan(camera.fov*PI/360),k=Math.min(height/1.03,height*camera.aspect/1.17,1.16)
+  hand.scale.setScalar(k*1.12);hand.position.set(.192*k,-.113*k,-.401)
+  hand.rotation.set(.46,.674,-.12,'YXZ')
+ }
+}
+function showConnector(){
+ const i=S.held
+ if(i<0){hideHeld();return}
+ if(hand.children[0]!==connectorModels[i]){hideHeld();hand.add(connectorModels[i])}
+ hand.visible=true;cableGrip()
+}
+function cableTravel(i,source,target,complete){
+ const part=connectorModels[i]
+ const fromTray=source===plugs[i].nose,viaTray=target===plugs[i].nose,viaHand=target===hand
+ const start=world(source,0,fromTray?(i>2?.027:.014):0,0),q=source.getWorldQuaternion(new T.Quaternion()),size=source.getWorldScale(V())
+ scene.attach(part)
+ animate(435,k=>{
+  const end=world(target,0,viaTray?(i>2?.027:.014):0,viaHand||viaTray?0:.038)
+  part.position.lerpVectors(start,end,k);part.position.y+=Math.sin(PI*k)*.061
+  part.scale.lerpVectors(size,target.getWorldScale(V()),k)
+  part.quaternion.slerpQuaternions(q,target.getWorldQuaternion(new T.Quaternion()),k)
+ },()=>{
+  part.removeFromParent();part.position.set(0,0,0);part.quaternion.identity();part.scale.setScalar(1)
+  if(viaHand)hand.add(part)
+  complete()
+ })
 }
 function connectView(){
- if(isXR())return viewLocal(vt,[-.2,1.52,1.3],[-.2,1.3,.17],54,true)
- if(S.view==='monitor')return scopeView()
- if(S.view==='tray')return viewLocal(wireBench,[.012,1.492,.389],[0,.946,0],55,true)
- if(S.view==='all')return viewLocal(vt,[.114,1.584,2.043],[-.166,1.494,.083],54,true)
- if(S.view==='base')return viewLocal(vt,[.098,1.099,.84],[.076,1.037,.192],42,true)
- if(S.view==='energy')return viewLocal(vt,[.091,1.418,.794],[.098,1.404,.211],43,true)
- return viewLocal(vt,[.032,1.252,1.183],[.038,1.203,.173],53,true)
+ if(isXR()){
+  if(S.previousChapter!==7)viewLocal(vt,[-.2,1.52,1.3],[-.2,1.3,.17],54,true)
+  return
+ }
+ const views={
+  monitor:[[.083,2.007,.857],[.082,2.011,.113],36],
+  tray:[[-.708,1.492,.505],[-.701,.946,.116],55],
+  all:[[.114,1.584,2.043],[-.108,1.494,.083],54],
+  base:[[.098,1.099,.84],[.076,1.037,.192],42],
+  energy:[[.091,1.418,.794],[.098,1.404,.211],43],
+  face:[[-.028,1.301,1.141],[-.067,1.181,.168],52]
+ }
+ viewLocal(vt,...views[S.view])
 }
 const validSocket=(lead,port)=>lead===port||(lead===0&&port===5)
 const socketHint=i=>i===0?'左上单极 1 或右上单极 2':sockets28[i][5]
@@ -125,12 +178,12 @@ function routeMonopolar(port){
  wires[0].position.set(end[0]-home[0],end[1]-home[1],0)
 }
 function updateWires(){
- routeMonopolar(S.monoPort)
+ routeMonopolar(S.monoPort);showConnector()
  wireBench.visible=true;screenLive.visible=S.linked[4]
  for(let i=0;i<5;i++){wires[i].visible=!!S.linked[i];plugs[i].g.visible=!S.linked[i]&&S.held!==i}
 }
 const cablesStage={
- init(){S.monoPort=0;S.linked=Array(5).fill(false);S.passed=Array(5).fill(false);S.view='all';S.lastCable=-1;S.penalties=Array(5).fill(false)},
+ init(){S.monoPort=0;S.linked=Array(5).fill(false);S.passed=Array(5).fill(false);S.view='face';S.lastCable=-1;S.penalties=Array(5).fill(false)},
  progress(){return S.linked.filter(Boolean).length+' / 5'},
  prompt(){
   if(S.review)return '接线核对完成，查看监视器状态'
@@ -150,10 +203,15 @@ const cablesStage={
  action(v,i){
   if(v==='finish'&&S.review)return finishStage('接对 '+S.linked.filter((x,j)=>x&&!S.penalties[j]).length+' 路，监视器'+(S.linked[4]?'已点亮':'未接入'))
   if(v==='lead'){
-   if(S.linked[i]||S.passed[i])return
-   S.held=i;S.view='face';refresh(true);say('已拿起'+leads28[i]);return
+   if(!plugs[i]||S.linked[i]||S.passed[i]||S.held===i)return
+   S.held=i;refresh(false)
+   cableTravel(i,plugs[i].nose,hand,()=>{say('手持'+leads28[i]+'，对准插口接入')});return
   }
-  if(v==='cancel'){S.held=-1;S.view='tray';refresh(true);return}
+  if(v==='cancel'&&S.held>=0){
+    const n=S.held
+    cableTravel(n,hand,plugs[n].nose,()=>{S.held=-1;refresh(false)})
+    return
+   }
   if(['tray','all','face','base','energy','monitor'].includes(v)){S.view=v;refresh(true,false);return}
   if(v==='plug'&&S.held>=0){
    const a=S.held
@@ -162,18 +220,16 @@ const cablesStage={
     say(leads28[a]+'插不进'+socketNames[i]+'，请改接'+socketHint(a),true);tone(230);return
    }
    if(a===0){S.monoPort=i;routeMonopolar(i)}
-   wires[a].visible=true;const plug=wires[a]
-   animate(505,k=>{plug.position.z=(1-k)*.135},()=>{
-    plug.position.z=0;S.linked[a]=true;S.held=-1;S.lastCable=a;S.step++
+   cableTravel(a,hand,sockets[i],()=>{
+    S.linked[a]=true;S.held=-1;S.lastCable=a;S.step++
     const n=S.penalties[a]?0:4
     voiceFeedback(true);addEvent(leads28[a],n,sockets28[i][5]+(n?'':'，纠错后接入'))
     tone();say((a===4?'镜头信号已接入，监视器亮起':leads28[a]+'已接入')+(n?'　+4 分':''))
-    S.view=a===4?'monitor':'face'
     this.review()
    })
   }
  },
- review(){S.review=S.linked.every((x,i)=>x||S.passed[i]);if(S.review)S.view=S.linked[4]?'monitor':'all';refresh(true,false)},
+ review(){S.review=S.linked.every((x,i)=>x||S.passed[i]);refresh(false,false)},
  skip(){
   if(S.review)return this.action('finish')
   let i=S.held>=0?S.held:S.linked.findIndex((v,i)=>!v&&!S.passed[i])
@@ -183,7 +239,7 @@ const cablesStage={
  ui(){
   const cableList=leads28.map((l,i)=>btn('x:lead:'+i,'<i class="dot" style="background:'+wireColors[i]+'"></i>'+l+(S.linked[i]?'　✓':S.passed[i]?'　跳过':''),i===S.held?'selected':'',S.linked[i]||S.passed[i]?'disabled':'')).join('')
   return (!S.review?side('连接线','<div class="options">'+cableList+'</div><div class="gap"></div><div class="row between">'+btn('info:lines','实拍图例','linkbtn')+btn('pass',S.held<0?'跳过一根':'跳过此线','minor')+'</div>','cable'):'')+
-    dockBar(segmented(['all','tray','face','energy','base','monitor'],['整车','托盘','接口','上层','下层','监视器'],S.view)+(S.held>=0?btn('x:cancel','放回'):'')+(S.review?btn('x:finish','完成操作','primary'):''))
+    dockBar(segmented(['all','tray','face','energy','base','monitor'],['整车','托盘','接口','上层','下层','监视器'],S.view)+(S.held>=0?btn('x:cancel',keyLabel('F','放回')):'')+(S.review?btn('x:finish','完成操作','primary'):''))
  },
- leave(){wireBench.visible=false;for(const w of wires)w.position.z=0}
+ leave(){wireBench.visible=false}
 }

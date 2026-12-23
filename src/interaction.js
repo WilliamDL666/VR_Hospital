@@ -71,6 +71,11 @@ function fly(eye,aim,fov=44,jump=false){
  eye=arrV(eye);aim=arrV(aim);baseEye.copy(eye)
  let start=performance.now(),d=camera.position.distanceTo(eye)
  flight=null;clearHint()
+ if(current===7&&S?.previousChapter===7&&!jump&&!isXR()&&!headlessFast&&!screen){
+  const dir=camera.getWorldDirection(V()),next=aim.clone().sub(eye).normalize()
+  flight={start,span:clamp(385+d*185,385,965),from:camera.position.clone(),at:camTarget.clone(),to:eye,aim,a:viewFov,b:fov,dir,rot:new T.Quaternion().setFromUnitVectors(dir,next)}
+  return
+ }
  if(jump||isXR()||headlessFast||screen||d>1.64||d<.007||!lastFrame||S?.previousChapter!==current||matchMedia('(prefers-reduced-motion: reduce)').matches){
   cameraAt(eye,aim,fov)
  }else{
@@ -191,10 +196,10 @@ for(let root of [hud,hot]){
 }
 window.addEventListener('keydown',e=>{
  if(isXR()||e.metaKey||e.ctrlKey||e.altKey||e.target.matches('input,textarea'))return
+ if(screen==='changing'&&entryKey(e))return
  if(e.key==='F1'){e.preventDefault();if(current>=0&&!videoOpen&&!screen)doAction('panel:help');return}
  if(e.key==='Escape'){if(!motion){if(screen)closeMenu();else if(current>=0){if(exam){back='';menu('help')}else menu('levels')}}return}
  if(e.repeat)return
- if(screen==='changing'&&(e.code==='KeyE'||(e.code==='Enter'&&!e.target.closest('button')))){e.preventDefault();nextChange(changeStep);return}
  if(screen==='cases'&&['Digit1','Digit2'].includes(e.code)){doAction('pickCase:'+(+e.key-1));return}
  if(videoOpen&&e.code==='Space'){e.preventDefault();mediaAction('play');return}
  if(screen==='complete'&&e.code==='Enter'){e.preventDefault();nextStage();return}
@@ -236,7 +241,10 @@ function tick(t){
  if(flight){
   const a=flight,k=sm((now-a.start)/a.span)
   if(k>=1)finishFlight()
-  else if(a.turn){
+  else if(a.rot){
+   const eye=a.from.clone().lerp(a.to,k),dir=a.dir.clone().applyQuaternion(new T.Quaternion().slerp(a.rot,k))
+   cameraAt(eye,eye.clone().add(dir),mix(a.a,a.b,k))
+  }else if(a.turn){
    const [y,p,dy,dp,len]=a.turn,yaw=y+dy*k,pit=p+dp*k
    cameraAt(a.to,a.to.clone().add(V(Math.sin(yaw)*Math.cos(pit),Math.sin(pit),Math.cos(yaw)*Math.cos(pit)).multiplyScalar(len)),mix(a.a,a.b,k))
   }
@@ -253,6 +261,7 @@ function tick(t){
   if(isXR())drawProgressXR(n)
  }
  if(!screen&&S&&!S.done){if(!movementTick(dt))walk(dt);lesson?.tick?.(dt)}
+ if(screen==='changing')entryTick(dt)
  updatePersonnel(dt);updateGlove(dt)
  if(paintFrames>0||isXR()){
   if(paintFrames>0)paintFrames--

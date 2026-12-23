@@ -43,7 +43,7 @@ function crewReset(){
 }
 let crewDebt=0
 function updatePersonnel(dt){
- if(headlessFast||screen||!S||S.done||bg.visible||document.hidden&&!isXR())return
+ if(headlessFast||(screen!=='changing'&&(screen||!S||S.done))||bg.visible||document.hidden&&!isXR())return
  crewDebt+=dt
  if(!isXR()&&crewDebt<.031)return
  const delta=Math.min(.125,crewDebt);crewDebt=0

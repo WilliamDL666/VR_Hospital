@@ -5,19 +5,11 @@ const assert=require('node:assert/strict')
  const run=s=>p.evaluate(s=>qa.eval(s),s)
  const click=cmd=>p.locator('[data-do="'+cmd+'"]:visible').last().click({timeout:8000})
  const vis=async cmd=>await p.locator('[data-do="'+cmd+'"]:visible').count()
- const capture=async key=>{await run('qa.frame()');await snap(p,'32-'+key)}
+ const capture=async key=>{await run('qa.frame()');await snap(p,'33-'+key)}
  try{
   await run('qa.fast(true);qa.sound(false)')
   await capture('entry0')
-  const [sx,sy]=await run("(()=>{const v=world(faceScanner).project(camera);return [(v.x+1)*innerWidth/2,(1-v.y)*innerHeight/2]})()")
-  await p.mouse.click(sx,sy)
-  for(let i=1;i<7;i++){
-   assert.equal(await run('changeStep'),i)
-   assert.doesNotMatch(await p.locator('.lockerStep').innerText(),/短袖|长袖/)
-   await capture('entry'+i)
-   if(i===2)await p.keyboard.press('e')
-   else await click('change:'+i)
-  }
+  await require('./entry.cjs').enterWard(p,true,capture)
   assert.equal(await run('screen'),'roles')
   await click('role:0');await capture('roles')
   await click('roleOK');await click('pickCase:0');await capture('cases')

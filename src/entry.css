@@ -16,10 +16,31 @@
 .portrait1{background-position:36.35% 70.1%}
 #app .caseList{display:grid;gap:1.25rem}
 #app .caseList button{justify-content:space-between;font-size:clamp(20px,1.63vw,38px);font-weight:600;min-height:4.12em;text-align:left;padding:0 1.36em}
+#app .entryReady{margin-bottom:1.2rem;color:#83efd9}
 #app .entryActions{margin-top:4vh;align-items:center}
 #app .entryActions .primary,.lockerStep .primary{min-width:9em;font-size:1.14rem;font-weight:bold;padding:.78em 1.4em}
 #app .lockerStep,#app .reviewGoods{position:absolute;bottom:3.3vh;display:flex;align-items:center;gap:1rem;background:var(--fog);backdrop-filter:blur(10px);padding:.75rem 1rem;border-radius:1rem;box-shadow:var(--shade);border:1px solid var(--line)}
-#app .lockerStep{left:50%;transform:translateX(-50%);white-space:nowrap}
+#app .intakeTop,#app .entryObjective,#app button.intakeCue,#app .entryHelp{position:absolute;left:3.5%;background:rgba(10,37,52,.88);border:1px solid #a0e1e425;box-shadow:0 3px 12px #0a2d3e17;border-radius:.85rem;color:#fff;backdrop-filter:blur(8px)}
+#app .intakeTop{top:2%;width:93%;display:flex;justify-content:space-between;align-items:center;padding:0 1.1vw;height:6.7vh;min-height:34px}
+#app .intakeTop strong,#app .entryBtns,#app .entryPhases{display:flex;align-items:center;gap:1.2vw;height:100%}
+#app .intakeTop strong{font-size:1.14rem;gap:.55em}
+#app .intakeTop svg,#app .intakeCue svg{color:#76efdf}
+#app .entryBtns button{font-size:.92rem;border:none;background:transparent;color:#e6f5fa;padding:.18em .4em}
+#app .entryBtns button:hover{color:#72ebd8;background:#24637380}
+#app .entryPhases{gap:2.9vw;color:#b9d1d9}
+#app .entryPhases span{line-height:6.5vh}
+#app .entryPhases .active{color:white;box-shadow:inset 0 -.22rem #7af1dc;font-weight:650}
+#app .entryObjective{top:max(9.55%,calc(2% + 39px));font-size:1rem;font-weight:550;padding:.71em 1.15em;display:flex;align-items:center;gap:1em;overflow:hidden;max-width:93%}
+#app .entryObjective b{color:#80f1e0;border-right:1px solid #97b9c36e;padding-right:1em;white-space:nowrap}
+#app .entryObjective i{height:2px;background:#77eada;position:absolute;left:0;bottom:0}
+#app button.intakeCue{left:50%;transform:translateX(-50%);bottom:3.6vh;white-space:nowrap;font-weight:500;font-size:1.02rem;padding:.78em 1.6em;border-radius:1em;min-width:29vw;opacity:1}
+#app button.intakeCue:hover{border-color:#75eadd;background:#0f3949}
+#app .intakeAim,#app #entryPin{position:absolute;pointer-events:none;left:50%;top:50%;transform:translate(-50%,-50%)}
+#app .intakeAim{width:.65rem;height:.65rem;border-radius:50%;background:#fff;border:2px solid #123747}
+#app #entryPin{color:#60ffdf;font-weight:bold;filter:drop-shadow(0 1px 2px #092734);width:2rem;height:2rem;background:linear-gradient(currentColor,currentColor) 0 0,linear-gradient(currentColor,currentColor) 0 0,linear-gradient(currentColor,currentColor) 100% 0,linear-gradient(currentColor,currentColor) 100% 0,linear-gradient(currentColor,currentColor) 0 100%,linear-gradient(currentColor,currentColor) 0 100%,linear-gradient(currentColor,currentColor) 100% 100%,linear-gradient(currentColor,currentColor) 100% 100%;background-size:30% 3px,3px 30%;background-repeat:no-repeat}
+#app #entryPin.edge{background:#123342df;font-size:1.36rem;border-radius:50%;width:2.3rem;height:2.3rem;line-height:2.18rem;text-align:center}
+#app .entryHelp{top:10%;right:3.5%;left:auto;padding:1em 1.4em;line-height:1.9}
+@media(max-width:800px){#app .entryPhases{display:none}#app .entryBtns{gap:.1em}#app .entryBtns button,#app .intakeTop strong{font-size:.86rem}#app .intakeTop strong svg{display:none}#app button.intakeCue{max-width:95vw;font-size:.87rem}}
 #app .heldTasks{position:absolute;right:var(--gap);bottom:calc(5.4rem + 5vh);padding:.24rem .38rem;background:var(--deep);box-shadow:var(--shade);border:1px solid var(--line);border-radius:.8rem}
 #app .heldTasks button.minor{color:white}
 #app .reviewGoods{right:var(--gap);max-width:78vw;color:#e3f7f8}

@@ -26,7 +26,27 @@ function simulate(){
    if(!keep)xrRelease(h)
   }
   xrCenter();drawXR();screenshot('xr-gate')
-  for(let i=0;i<7;i++)tap('change:'+i)
+  xrPlace(V(0,1.52,5.458),V(0,1.3,3.1))
+  const firstEye=entryEye()
+  left.source.gamepad.axes[3]=-1
+  for(let k=0;k<8;k++)xrMove(left,.04)
+  left.source.gamepad.axes[3]=0
+  ok('manual entry walk',entryEye().distanceTo(firstEye)>.25&&changeStep===0)
+  ok('no automatic entry action',!xrRects.some(t=>t.cmd.startsWith('change:')))
+  for(let i=0;i<8;i++){
+   const t=changeStations[i].at(-1),h=i%2?left:right
+   xrPlace(t.walk,t.p)
+   const at=entryEye()
+   const target=rig.worldToLocal(t.p.clone()).sub(h.hand.position).normalize()
+   h.hand.quaternion.setFromUnitVectors(V(0,0,-1),target);h.hand.updateMatrix();h.hand.updateMatrixWorld(true)
+   const hit=xrPick(h)
+   ok('manual ray '+i+' hits '+hit?.cmd+' '+hit?.task?.name+' at '+h.ray.ray.distanceToPoint(t.p).toFixed(3)+' '+entryEye().toArray(),hit?.task===t)
+   xrPress(h);xrRelease(h)
+   ok('single step '+i,changeStep===i+1)
+   if(i!==4&&i!==7)ok('head stable '+i,entryEye().distanceTo(at)<1e-5)
+   if(i===1||i===5)ok('carry from tracked controller '+i,intakeAnchor.parent===h.hand&&intakeGoods?.parent===intakeAnchor)
+  }
+
   ok('gate to roles',screen==='roles')
   tap('practice');screenshot('xr-cases');tap('pickCase:0');screenshot('xr-levels')
   tap('level:0');ok('supplies',current===0&&!screen)
@@ -59,6 +79,11 @@ function simulate(){
   worldTap('x:pick:12',right)
   ok('tracked right pickup',S.held===12&&hand.parent===right.hand)
   squeeze(right);ok('right return',S.held<0)
+  enter(7,true);const anchor=entryEye()
+  worldTap('x:lead:0',left);ok('tracked cable',hand.visible&&hand.parent===left.hand)
+  squeeze(left);ok('cable release',S.held===-1&&!hand.visible)
+  worldTap('x:lead:0',right);worldTap('x:plug:5',right)
+  ok('wired without moving',S.linked[0]&&S.points===4&&!hand.visible&&entryEye().distanceTo(anchor)<1e-5)
   enter(1,true);worldTap('x:inspect:0',left);ok('scissors under ray',S.held===0)
   ok('all eight in view',xrRects.filter(e=>e.cmd?.startsWith('x:choice:')).length===8)
   left.source.gamepad.axes[3]=-1;xrMove(left,.06);ok('joystick zoom',S.zoom>1);left.source.gamepad.axes[3]=0

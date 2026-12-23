@@ -53,7 +53,7 @@ function skipItem(){if(S&&!S.done){cancelHolding();lesson.skip()}}
 function blockStage(){return !!screen||!!motion||S?.done}
 function choose(id){
  if(exam)return
- changingRoom.visible=false;attempts=practiceBook
+ leaveIntake();attempts=practiceBook
  if(![0,1].includes(id))return
  leaveLesson();stopVideo();stopAnimation();op=id;current=-1;S=null;C=course[op];lesson=null
  titleScene();screen='levels';renderUI()
@@ -120,9 +120,13 @@ function doAction(command,ctx={}){
  let [name,...rest]=command.split(':'),i=Number(rest[0]),verb=rest[0],arg=Number(rest[1])
  if(exam&&['level','retry','pickCase','resetRole','practice','role','roles','startExam'].includes(name))return
  if(name==='home'&&screen==='scores'&&exam)return returnHome()
- if(name==='change'&&screen==='changing')return nextChange(i)
+ if(screen==='changing'){
+  if(name==='change')return nextChange(i,ctx.hit?.task||entryAim(),ctx.id)
+  if(name==='approach'&&!isXR())return approachStation()
+  if(name==='entryHelp'){entryHelp=!entryHelp;renderUI();return}
+ }
  if(name==='practice'&&['changing','roles','cases'].includes(screen)){
-  if(screen==='changing')stopAnimation()
+  if(screen==='changing'){if(motion)return;stopAnimation();leaveIntake()}
   changingRoom.visible=false;examRole=-1;caseChoice=-1;menu('cases');return
  }
  if(name==='roles'&&['roles','cases'].includes(screen)){examRole=-1;caseChoice=-1;screen='roles';renderUI();return}

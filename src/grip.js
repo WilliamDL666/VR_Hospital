@@ -6,6 +6,7 @@ function releaseCargo(){
  if(S.held<0)return ''
  if(current===0||current===5&&(S.mode==='cabinet'||S.mode==='bed'))return 'x:store'
  if(current===1)return 'x:putback'
+ if(current===7)return 'x:cancel'
  if(current===3&&['dock','lens','tool','guard'].includes(assemblyPhase().kind)&&S.lock<=1||current===4&&S.phase===3)return 'x:return'
  return ''
 }
@@ -117,7 +118,13 @@ function updateGlove(dt){
  if(carrying){
   bend=1
   const item=hand.children[0],dims=item?.userData.size||[.13,.03,.09]
-  if(narrow){
+  if(current===7){
+   cableGrip();small=1.09*scale
+   wristPose.copy(hand.quaternion).multiply(pinchFrame)
+   wristPos.set(.033,-.014,.018).multiplyScalar(hand.scale.x).applyQuaternion(hand.quaternion).add(hand.position)
+   wristPos.sub(pinchHold.clone().multiplyScalar(small).applyQuaternion(wristPose))
+   thumb=1.03
+  }else if(narrow){
    hand.position.set(.12*scale,-.091*scale,-.376);hand.scale.setScalar(scale);small=scale
    wristPos.set(.033,-.029,.099+dims[2]*.093).multiplyScalar(scale).applyQuaternion(hand.quaternion).add(hand.position)
    wristPose.copy(hand.quaternion).multiply(gloveUp)
@@ -178,7 +185,7 @@ function updateGlove(dt){
  gloveRig.position.lerp(wristPos,follow);gloveRig.quaternion.slerp(wristPose,follow);gloveRig.scale.setScalar(gloveSize)
  ownGlove.pose.touch.value=gloveBend;ownGlove.pose.thumb.value=narrow?0:thumbAmt
  fingerPose('Relax',.3*(1-gloveBend)*(1-reachAmt))
- fingerPose('Grip',(narrow?.62:.03)*gloveBend+.27*(1-gloveBend)*(1-reachAmt))
+ fingerPose('Grip',(current===7?.5:narrow?.62:.03)*gloveBend+.27*(1-gloveBend)*(1-reachAmt))
  fingerPose('Carry',(narrow?.34:.16)*gloveBend)
  fingerPose('Point',reachAmt*.88)
 }

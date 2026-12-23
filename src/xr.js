@@ -148,7 +148,9 @@ function xrUpdateGlove(h,dt){
   const item=hand.children[0],dims=item?.userData.size||[.13,.03,.09]
   xrIP.copy(hand.position);xrIQ.copy(hand.quaternion)
   if(left){xrIP.x*=-1;xrMirror(xrIQ)}
-  if(current===3||current===4){
+  if(current===7){
+   xrGQ.copy(xrIQ).multiply(pinchFrame);xrGP.set(.028,-.012,.018).applyQuaternion(xrIQ).add(xrIP).sub(pinchHold.clone().multiplyScalar(size).applyQuaternion(xrGQ));thumb=1.03
+  }else if(current===3||current===4){
    xrGP.set(.033,-.029,.099+dims[2]*.093).applyQuaternion(xrIQ).add(xrIP);xrGQ.copy(xrIQ).multiply(gloveUp)
   }else{pinchPose(xrIP,xrIQ,dims,hand.scale.x,size,xrGP,xrGQ);thumb=thumbFor(dims[1],size)}
   if(left){xrGP.x*=-1;xrMirror(xrGQ)}
@@ -235,7 +237,7 @@ function xrPanelRaw(){
   detail=msg.className?msg.textContent:ext
   if(current===1&&S.held>=0&&!msg.className)detail=S.answer>=0?'已选 '+identifyNames[S.answer]+'　按扳机确认':'用扳机选择器械名称'
  }
- if(screen==='changing'){title='更衣间';lead=changingActions[changeStep]}
+ if(screen==='changing'){title='入区准备　'+(changeStep+1)+' / 9';lead=changingActions[changeStep];detail='左摇杆移动，右摇杆转向。走近后，用扳机指向实物操作。'}
  if(screen==='roles'){title='选择角色';lead=examRole<0?'选择岗位后继续':roles[examRole]}
  if(screen==='cases')lead=examRole>=0?roles[examRole]:'自由练习'
  if(screen==='levels')lead=roles[0]+' '+scoreText(total(0))+'　　'+roles[1]+' '+scoreText(total(1))
@@ -271,7 +273,7 @@ function xrPanelRaw(){
  for(const b of hud.querySelectorAll('button[data-do]')){
   if(b.disabled)continue
   const cmd=b.dataset.do
-  if(cmd==='x:drag'||cmd==='vr'||cmd==='x:angle'||cmd==='foot:crouch'||seen.has(cmd)||b.closest('.stockcols'))continue
+  if(['approach','entryHelp'].includes(cmd)||cmd.startsWith('change:')||cmd==='x:drag'||cmd==='vr'||cmd==='x:angle'||cmd==='foot:crouch'||seen.has(cmd)||b.closest('.stockcols'))continue
   let label=(b.innerText||b.getAttribute('aria-label')||b.title||b.textContent||'').replace(/\s+/g,' ').trim(), note=''
   if(cmd.startsWith('level:')){
    const k=+cmd.slice(6);label=stages[k];note=roles[whichRole(k)]+'　'+scoreText(attempts[op][k].points)+' / '+limits[k]
@@ -299,7 +301,7 @@ function xrPanelRaw(){
 }
 function drawXR(){
  if(!isXR()||!xrDesk)return
- const g=xrCtx,modal=!!screen,cinema=screen==='film'||screen==='reference',laser=laserVR()
+ const g=xrCtx,modal=!!screen&&screen!=='changing',cinema=screen==='film'||screen==='reference',laser=laserVR()
  const currentStamp=[screen,current,S?.step,S?.held,S?.phase,S?.mode,expanded].join('_')
  if(xrStamp!==currentStamp){xrPage=0;xrStamp=currentStamp}
  if(xrModal!==modal){xrModal=modal;xrPinned=false;xrCenter()}
@@ -384,7 +386,7 @@ function xrPick(h){
    const b=xrRects.find(v=>px>=v.x&&px<=v.x+v.w&&py>=v.y&&py<=v.y+v.h)
    // Only its buttons catch the ray. Bare panel lets it through to the instruments behind,
    // and anything held nearer than the panel is reached first.
-   const near=screen?null:matchesRay(ray),nd=near?.pt?near.pt.distanceTo(ray.ray.origin):Infinity
+   const near=screen==='changing'?changeHit(ray):screen?null:matchesRay(ray),nd=near?.pt?near.pt.distanceTo(ray.ray.origin):Infinity
    if(near&&(nd<pt.distance||!b)){h.through=nd>pt.distance;return {...near,d:nd}}
    h.through=false
    return b?{...b,onBoard:true,d:pt.distance,pt:pt.point}:{d:pt.distance}
@@ -402,7 +404,7 @@ function xrPress(h){
  if(motion||!h.hand.visible||h.grab)return
  const picked=xrPick(h)
  if(!picked?.cmd)return
- if(/^x:(pick|fromcart|take|remove|inspect|random)(:|$)/.test(picked.cmd))pickupHand=h.id
+ if(/^x:(pick|fromcart|take|remove|inspect|random|lead)(:|$)/.test(picked.cmd))pickupHand=h.id
  xrBuzz(h);h.clicked=picked.cmd
  const ctx={id:h.id,source:'xr',hit:picked,uv:picked.uv,point:picked.pt}
  if(current===3&&picked.cmd.startsWith('x:piece:')){if(!picked.onBoard)movePiece(+picked.cmd.split(':')[2],h.ray.ray,h.id);return}
@@ -425,7 +427,9 @@ function xrAlignView(){
 }
 function xrMove(h,dt){
  const pad=h.source?.gamepad
- if(!pad||h.grab||screen||motion||!S||S.done)return
+ if(!pad||h.grab||motion)return
+ if(screen==='changing')return intakeStick(h,pad.axes,dt)
+ if(screen||!S||S.done)return
  let ax=pad.axes
  if(ax.length<2)return
  const x=ax[ax.length-2]||0,y=ax[ax.length-1]||0
@@ -504,7 +508,11 @@ async function startVR(){
   finishFlight();createXRBoard();xrFrames=0;xrPinned=false;xrStamp='';xrPose={eye:camera.position.clone(),aim:camTarget.clone()}
   xrRoot.visible=true;hot.hidden=true
   session.addEventListener('end',()=>{
-   xrRoot.visible=false;xrHands.forEach(h=>{xrDrop(h);xrRelease(h);h.dot.visible=h.line.visible=h.tag.visible=false});xrBlink.visible=false
+    if(screen==='changing'){
+     const eye=entryEye(),aim=eye.clone().add(camera.getWorldDirection(V()))
+     xrPose={eye,aim}
+    }
+    xrRoot.visible=false;xrHands.forEach(h=>{xrDrop(h);xrRelease(h);h.dot.visible=h.line.visible=h.tag.visible=false});xrBlink.visible=false
    xrSetMedia(null);cancelHolding()
    rig.position.set(0,0,0);rig.rotation.set(0,0,0);rig.updateMatrixWorld(true)
    requestAnimationFrame(()=>{
