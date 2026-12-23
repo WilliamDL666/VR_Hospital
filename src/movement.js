@@ -11,14 +11,14 @@ function localStep(d){
  const v=S.foot?.clone()||standPoint(),p=v.clone()
  for(const a of ['x','z']){
   const q=p.clone();q[a]+=d[a]
-  clampFoot(q,supplyRoom.visible?2.892:3.738,supplyRoom.visible?3.18:3.354)
+  clampFoot(q,supplyRoom.visible?2.892:orSpace.x-.24,supplyRoom.visible?3.18:orSpace.z-.24)
   if(!walkBlocked(q,p))p.copy(q)
  }
  return p
 }
 function footInit(){
  if(S.foot)return
- S.foot=current===0?V(-2.36,eyeLevel,-.36):current===5?V(-2.529,eyeLevel,-1.39):V(-3.452,eyeLevel,-.887)
+ S.foot=current===0?V(-2.36,eyeLevel,-.36):current===5?V(-2.529,eyeLevel,-2.73):V(-3.452,eyeLevel,-.887)
 }
 function footSave(){
  if(!S||!walkingStage()||pushing())return
@@ -243,7 +243,7 @@ function handlePoint(){
 }
 function feetBehind(p){
  const back=p.cart?V(-.831,0,0):V(0,0,-.878)
- return clampFoot(back.applyAxisAngle(navUp,p.yaw).add(p.at).setY(eyeLevel),3.713,3.331)
+ return clampFoot(back.applyAxisAngle(navUp,p.yaw).add(p.at).setY(eyeLevel),orSpace.x-.26,orSpace.z-.26)
 }
 function pushCamera(){
  const p=S.push,a=p.at
@@ -293,13 +293,12 @@ function collisionPush(q,yaw){
  const w=cart?.522:.468,l=cart?.31:.501
  const c=Math.abs(Math.cos(yaw)),s=Math.abs(Math.sin(yaw))
  const rw=w*c+l*s,rl=w*s+l*c
- if(Math.abs(q.x)+rw>3.515||Math.abs(q.z)+rl>3.374)return true
+ if(Math.abs(q.x)+rw>orSpace.x-.22||Math.abs(q.z)+rl>orSpace.z-.22)return true
  if(Math.abs(q.x+.063)<rw+.428&&Math.abs(q.z-.272)<rl+1.115)return true
  for(const b of travelBlocks.or){
   if(b===bedTravel||b.o===patient)continue
   if(Math.abs(q.x-b.p.x)<rw+.5*b.w&&Math.abs(q.z-b.p.z)<rl+.5*b.l)return true
  }
- if(q.x+rw>3.226&&q.z<2.13)return true
  return false
 }
 function drivePush(dx,dz,rot,dt,drag=false){

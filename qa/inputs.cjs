@@ -14,7 +14,7 @@ const assert=require('node:assert/strict')
  }
  try{
   await p.evaluate(src=>{qa.fast(true);qa.sound(false);qa.eval('window.moves=('+src+')();0')},''+require('./walk.cjs').learnWalk)
-  await act('pickCase:0/level:0/list/locate:slot:12')
+  await act('practice/pickCase:0/level:0/list/locate:slot:12')
   await press('e');await check('S.held<0')
   await body('moves.shelf(12);faceNext(true);void 0')
   await press('e','Equal');await check('S.held===12&&S.batch===2&&!S.read')

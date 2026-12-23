@@ -4,12 +4,20 @@
 
 独立的 Three.js / WebXR 协作分支。请在这个版本上优化，不与旧 Unity 主干直接合并。两种术式各含洗手护士 5 关、巡回护士 4 关。
 
+## 12 月 23 日修订
+
+从 `claude/webxr-scene-interaction` 的 `988e36b` 继续开发。更衣后先选角色、再选术式。考试顺序进行，跳过整关计零分，练习可选关重试。术前备物保留读签，右下角核对车上已放物品。组装时拖动零件到装配区。机械臂对接的目标是已在腹部的戳卡。鼠标或手柄指向待装器械即可看工作端特写。
+
+[自有成绩服务的部署与查询](service/README.md)　·　[本次实机记录](docs/12-23验收.md)
+
+自有成绩服务同时提供网页与同源接口。纯静态站和单文件版只暂存，不跨浏览器、设备或域名同步。考核每关生成一条记录，服务端按场次汇总。没有学号绑定，自由练习不会上传。
+
 ## 第一次运行
 
 安装 Python 3.10+ 和 Node.js 18+，从仓库根目录运行。Windows 可将 python 换成 py，其他环境可用 python3。
 
 ~~~sh
-git switch -c claude/webxr-scene-interaction
+git switch codex/webxr-docking-r31
 python build.py
 python -m http.server 8765 --bind 127.0.0.1 --directory dev
 ~~~
@@ -35,6 +43,7 @@ python -m http.server 8765 --bind 127.0.0.1 --directory dev
 python build.py release
 python share.py
 python site.py
+python service/pack.py
 python vr.py
 ~~~
 
@@ -42,8 +51,8 @@ python vr.py
 
 ## 回归验证
 
-先运行 python build.py，再运行 npm install 和 npm test。默认使用 Windows Edge。其他平台设置 BROWSER_PATH 为 Chrome 或 Chromium 的可执行文件绝对路径，或运行 npx playwright-core install chromium。测试结果在 qa，截图在 qa/captures。WebXR 测试模拟左右手射线，无法代替真机验证。有本地视频且完成相应构建后再测 node qa/release.cjs、node qa/share.cjs 和 node qa/deployment.cjs。
+先运行 python build.py，再运行 npm install 和 npm test。默认使用 Windows Edge。其他平台设置 BROWSER_PATH 为 Chrome 或 Chromium 的可执行文件绝对路径，或运行 npx playwright-core install chromium。测试结果在 qa，截图在 qa/captures。WebXR 测试模拟左右手射线，无法代替真机验证。有本地视频且完成相应构建后再测 node qa/release.cjs、node qa/share.cjs 、node qa/deployment.cjs 和 node qa/sync.cjs。后者使用独立临时库测试断线、重传、回执和成绩查询。
 
-[本轮验收记录与对比图](docs/验收记录.md)
+[上一版验收记录与对比图](docs/验收记录.md)
 
 [八件器械](docs/table-playing.jpg) · [剪刀工作端](docs/tool-8.jpg) · [读签拿放](docs/read-glove.jpg) · [逐臂套膜](docs/s1.jpg) · [模拟手柄面板](docs/xr-tools.jpg)

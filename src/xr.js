@@ -235,15 +235,20 @@ function xrPanelRaw(){
   detail=msg.className?msg.textContent:ext
   if(current===1&&S.held>=0&&!msg.className)detail=S.answer>=0?'已选 '+identifyNames[S.answer]+'　按扳机确认':'用扳机选择器械名称'
  }
- if(screen==='cases')lead='手术护理实训'
+ if(screen==='changing'){title='更衣间';lead=changingActions[changeStep]}
+ if(screen==='roles'){title='选择角色';lead=examRole<0?'选择岗位后继续':roles[examRole]}
+ if(screen==='cases')lead=examRole>=0?roles[examRole]:'自由练习'
  if(screen==='levels')lead=roles[0]+' '+scoreText(total(0))+'　　'+roles[1]+' '+scoreText(total(1))
- if(screen==='skip')lead='跳过「'+stages[current]+'」将记 0 分，可在选关页重试。'
+ if(screen==='skip')lead='跳过「'+stages[current]+'」将记 0 分。'+(exam?'考试中不能重试。':'可在选关页重试。')
  if(screen==='help'){lead='扳机拿取或操作，持物的手按握键放回。';detail='左摇杆移动，右摇杆转向。空手按住握键可抓着面板移动，松开即停。'}
  if(screen==='film'){lead=$('timeDisplay')?.textContent||'正在载入';title=recordings[videoKey]}
  if(screen==='reference')title=photoTitles[referenceKey]||'查看参考图'
- if(screen==='scores')lead=roles.map((v,k)=>v+' '+scoreText(total(k))+' / 100').join('　')
+ if(screen==='scores'){
+  lead=exam?roles[examRole]+'　'+scoreText(total(examRole))+' / 100　'+syncState()[1]:roles.map((v,k)=>v+' '+scoreText(total(k))+' / 100').join('　')
+  records=(exam?[examRole]:[0,1]).flatMap(r=>track(r).map(n=>({label:stages[n]+'　'+scoreText(attempts[op][n].points)+' / '+limits[n],note:summaryOf(n)})))
+ }
  if(screen==='complete'){
-  lead=scoreText(S.points)+' / '+limits[current]+' 分　'+S.last
+  lead=scoreText(S.points)+' / '+limits[current]+' 分　'+S.last;if(exam)detail=syncState()[1]
   records=S.events.map(e=>({label:e.name+'　'+(e.kind==='miss'?'答错':e.kind==='omit'?'跳过':'+'+scoreText(e.value)),note:e.note}))
  }
  const list=[],navbar=[],seen=new Set()
@@ -251,8 +256,9 @@ function xrPanelRaw(){
    if(!label||seen.has(cmd)||cmd==='vr')return
    seen.add(cmd);list.push({cmd,label:label.trim(),...more})
  }
- if(screen==='inventory'||screen==='check'){
+ if(screen==='check'){
   S.goods.forEach((g,i)=>{
+   if(!S.cart[i])return
    const note=g.cab+'　车内 '+S.cart[i]+'　读签 '+S.scanned[i]
    addEntry(list,'locate:slot:'+i,g.slot+'   '+g.name,{note,selected:S.cart[i]>0})
    if(S.cart[i])addEntry(list,'returnCart:'+i,'退回 '+g.name,{note:'从推车退回本货位'})
@@ -280,12 +286,12 @@ function xrPanelRaw(){
  if(!screen){
   for(let p of pins){const cmd=p.dom.dataset.do;if(cmd)addEntry(list,cmd,p.dom.textContent)}
   for(let z of zones){
-   if(current===1&&z.cmd.startsWith('x:inspect:')||z.anatomy||z.hide?.()||['enable','stick','x:lcd','x:drag'].includes(z.cmd)||z.cmd.startsWith('x:pick:')&&current===0)continue
+   if(current===1&&z.cmd.startsWith('x:inspect:')||z.anatomy||z.cmd.startsWith('x:piece:')||z.hide?.()||['enable','stick','x:lcd','x:drag'].includes(z.cmd)||z.cmd.startsWith('x:pick:')&&current===0)continue
    addEntry(list,z.cmd,z.name,{hold:z.hold,latch:z.latch})
   }
  }
  if(!screen&&pushing()&&!msg.className)detail='左摇杆推车，右摇杆转向。到位后提交。'
- if(screen==='complete')list.push(...records)
+ if(screen==='complete'||screen==='scores')list.push(...records)
  if(!screen&&current===0&&S.held>=0)detail=(S.read?'已读签 ':'手持 ')+S.goods[S.held].name+'  × '+S.batch
  if(!screen&&current===5&&S.mode==='cabinet'&&S.held>=0)detail=S.poseData[S.held][0]+' × '+S.batch
  addEntry(navbar,'exitVR','退出 VR')
@@ -384,7 +390,7 @@ function xrPick(h){
   }
  }else h.over=false
  h.through=false
- const z=matchesRay(ray)
+ const z=screen==='changing'?changeHit(ray):matchesRay(ray)
  if(z&&z.pt)z.d=z.pt.distanceTo(ray.ray.origin)
  return z
 }
@@ -398,10 +404,12 @@ function xrPress(h){
  if(/^x:(pick|fromcart|take|remove|inspect|random)(:|$)/.test(picked.cmd))pickupHand=h.id
  xrBuzz(h);h.clicked=picked.cmd
  const ctx={id:h.id,source:'xr',hit:picked,uv:picked.uv,point:picked.pt}
+ if(current===3&&picked.cmd.startsWith('x:piece:')){if(!picked.onBoard)movePiece(+picked.cmd.split(':')[2],h.ray.ray,h.id);return}
  if(!worldDown(picked,ctx))doAction(picked.cmd,ctx)
  if(picked.latch)drawXR()
 }
 function xrRelease(h){
+ dropPiece(true,h.id)
  releasePress(h.id)
  releasePad(h.id);if(h.clicked)lesson?.release?.(h.id)
  h.clicked=null
@@ -445,7 +453,7 @@ function xrMove(h,dt){
   let d=camera.getWorldDirection(V());d.y=0;d.normalize()
   let change=V(-d.z,0,d.x).multiplyScalar(x).addScaledVector(d,-y).multiplyScalar(dt*.83)
   const at=camera.getWorldPosition(V()),p=at.clone().add(change)
-  if(Math.abs(p.x)<3.41&&Math.abs(p.z)<3.22&&!walkBlocked(p,at)){rig.position.add(change);rig.updateMatrixWorld(true);footSave();if(current===0)yieldWay(instructor)}
+  if(Math.abs(p.x)<(supplyRoom.visible?3.41:orSpace.x-.27)&&Math.abs(p.z)<(supplyRoom.visible?3.22:orSpace.z-.27)&&!walkBlocked(p,at)){rig.position.add(change);rig.updateMatrixWorld(true);footSave();if(current===0)yieldWay(instructor)}
  }
 }
 function xrTick(dt){
@@ -464,6 +472,8 @@ function xrTick(dt){
   if(!h.hand.visible||!h.source){h.line.visible=h.dot.visible=h.tag.visible=false;if(h.glove)h.glove.visible=false;continue}
   xrMove(h,dt);xrDragPanel(h);xrUpdateGlove(h,dt);h.glove.visible=true
   const q=xrPick(h),dist=q?.d??2.65
+  if(pieceDrag?.source===h.id)movePiece(pieceDrag.i,h.ray.ray,h.id)
+  h.tip=q?.cmd?.startsWith('x:take:')?q.cmd:''
   h.dot.position.z=-dist+.007;h.line.scale.z=dist;h.line.visible=true;h.dot.visible=!!q
   h.dot.scale.setScalar(clamp(dist,.81,2.4))
   h.dot.material.color.setHex(q?.cmd?0x63f5d6:0xaabdc7)
@@ -471,6 +481,7 @@ function xrTick(dt){
   if(h.last!==q?.cmd&&q?.cmd)xrBuzz(h,.1,12)
   h.last=q?.cmd;xrTag(h,q)
  }
+ if(current===3)previewTip(xrHands.find(h=>h.source&&h.hand.visible&&h.tip)?.tip)
  const through=!screen&&xrHands.some(h=>h.source&&h.through)
  if(through!==xrThrough){xrThrough=through;xrPlane.material.opacity=through?.34:1}
  if(xrBlink?.visible){const o=xrBlink.material.opacity-dt/.24;xrBlink.material.opacity=Math.max(0,o);xrBlink.visible=o>0}

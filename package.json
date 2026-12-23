@@ -1,11 +1,12 @@
 {
   "name": "hospital-webxr-training",
   "private": true,
-  "version": "0.30.0",
+  "version": "0.31.0",
   "devDependencies": {
     "playwright-core": "1.55.0"
   },
   "scripts": {
-    "test": "node qa/e2e.cjs && node qa/negative.cjs && node qa/inputs.cjs && node qa/xr.cjs && node qa/xr-hands.cjs && node qa/flow.cjs && node qa/routes.cjs"
+    "test": "node qa/e2e.cjs && node qa/negative.cjs && node qa/inputs.cjs && node qa/xr.cjs && node qa/xr-hands.cjs && node qa/flow.cjs && node qa/routes.cjs && node qa/docking.cjs && node qa/exam.cjs && node qa/exam-routes.cjs",
+    "test:release": "node qa/release.cjs && node qa/share.cjs && node qa/deployment.cjs && node qa/sync.cjs"
   }
 }

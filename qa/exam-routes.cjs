@@ -1,0 +1,46 @@
+const {open,snap}=require('./browser.cjs')
+const assert=require('node:assert/strict'),{runLesson}=require('./play.cjs'),{learnWalk}=require('./walk.cjs')
+;(async()=>{
+ const {br,p,errors}=await open(1440,810)
+ const ev=s=>p.evaluate(s=>qa.eval(s),s)
+ async function frame(k){await ev("qa.frame()");await snap(p,'31-'+k)}
+ try{
+  await ev("qa.fast(true);qa.sound(false);window.moves=("+learnWalk+")();doAction('change:0');doAction('change:1');doAction('change:2')")
+  for(const op of [0,1])for(const role of [0,1]){
+   if(op||role)await ev("doAction('roles')")
+   await ev("doAction('role:"+role+"')")
+   if(!op&&!role)await frame('chooseRole')
+   await ev("doAction('roleOK');doAction('pickCase:"+op+"');doAction('startExam')")
+   const route=await ev('track(examRole)')
+   for(const n of route){
+    assert.deepEqual(await ev('[current,exam,examRole,op]'),[n,true,role,op])
+    const result=await ev("("+runLesson+")("+op+","+n+",true)")
+    assert.ok(result.done&&result.got===result.full,JSON.stringify(result))
+    assert.equal(await ev("hud.querySelectorAll('[data-do^=retry],[data-do^=level],[data-do=\"menu:levels\"]').length"),0)
+    await ev("doAction('next')")
+   }
+   const grades=await ev("[screen,total(examRole),[...scoreBuffer.values()].filter(e=>e.run===examRun).reduce((s,e)=>s+e.points,0)]")
+   console.log('Exam',op,role,grades)
+   assert.deepEqual(grades,['scores',100,100])
+   if(!op&&!role)await frame('allCorrect')
+   await ev("doAction('home')")
+  }
+  assert.equal(await ev("scoreBuffer.size"),18)
+  await ev("doAction('practice');choose(0);enter(2,true);doAction('media:finish');for(const i of [0,1,2,3])doAction('x:fit:'+i);doAction('x:cover');qa.frame()")
+  await frame('covered')
+  await ev("roomView()")
+  await frame('panorama')
+  await ev("fly([2.793,1.898,-1.01],[.06,1.18,.35],57,true)")
+  await frame('bed')
+  await ev("fly([1.84,1.54,-.3],[5.61,1.26,1.08],66,true)")
+  await frame('door')
+  await ev("clearTimeout(feedbackTimer);msg.className='';fly([-2.1,1.41,-1.841],[-2.635,1.13,-4.65],52,true)")
+  await frame('cabinet')
+  await ev("enter(3,true);doAction('pass');clearTimeout(feedbackTimer);msg.className='';roomView()")
+  await frame('surgery')
+  await ev("enter(8,true)")
+  assert.equal(await ev('bedPatient.visible&&!procedureBed.visible'),true)
+  assert.equal(await ev('Math.abs(orSpace.x*orSpace.z*4/(7.948*7.172)-2)<.01'),true)
+  assert.deepEqual(errors,[])
+ }finally{await br.close()}
+})().catch(e=>{console.error(e);process.exit(1)})

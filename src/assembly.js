@@ -2,7 +2,7 @@
 function makePlan(k){
  const rows=[{kind:'assemble',title:'组装戳卡',pts:2}]
  const q=i=>({kind:'quiz',title:'右肾手术　'+(i+1),quiz:C.renal[i],pts:2})
- if(k===0)for(let i=0;i<4;i++)rows.push({kind:'dock',arm:i,title:(i+1)+' 号机械臂对接',pts:2})
+ if(k===0)for(let i=0;i<4;i++)rows.push({kind:'dock',arm:i,title:(i+1)+' 号机械臂对接戳卡',pts:2})
  else rows.push(q(0),q(1))
  rows.push({kind:'lens',arm:1,id:8,title:'安装 30° 内窥镜',pts:3},{kind:'white',id:2,title:'白平衡校准',pts:3},{kind:'target',id:0,title:'内窥镜定位',pts:3},
  {kind:'guard',id:0,title:'安装尖端保护器',pts:k?3:2})
@@ -28,7 +28,7 @@ function handleQuiz(q,cmd,i,callback){
   const ok=cmd!=='pass'&&q.answer.length===S.answers.length&&q.answer.every(a=>S.answers.includes(a))
   const correct=q.answer.map(n=>q.options[n]).join('、')
   const msg=(cmd==='pass'?'已跳过　':ok?'回答正确':'回答有误　')+(ok?'':'答案为 '+correct)
-  logAnswer(q.title,q.points,ok,msg,cmd==='pass');S.answers=[];callback(ok)
+  logAnswer(q.title,q.points,ok,msg,cmd==='pass',true);S.answers=[];callback(ok)
  }
 }
 const hTools=Array.from({length:5},(_,i)=>all4.find(x=>x.userData.hit.type==='tool'&&x.userData.hit.i===i))
@@ -66,14 +66,14 @@ const dockingGoal=i=>localPoint(film.root,dockAt(i))
 function onDockCamera(i,close=false){
  const p=dockAt(i)
  if(close){
-  const a=p.clone().add(V(-.12,.143,.239))
-  fly(a,p.clone().add(V(0,.024,0)),37,true)
+  const a=p.clone().add(V([-.072,.049,-.046,.073][i],.071,.347))
+  fly(a,p.clone().add(V(0,.022,0)),41,true)
  }else if(op)viewLocal(film.root,[.64,1.867,2.23],[0,1.30,.474],42,true)
  else viewLocal(film.root,[.142,1.751,2.355],[0,1.326,.518],45,true)
 }
 function toolCam(big=false){
  if(assemblyPhase().kind==='lens'){viewLocal(bench,[0,1.596,.139],[0,1.001,-.23],41,true);return}
- viewLocal(bench,[0,big?1.921:1.599,big?.252:.369],[0,.962,big?.002:-.018],big?50:41,true)
+ viewLocal(bench,[big?-.069:0,big?1.943:1.599,big?.252:.369],[big?-.069:0,.962,big?.002:-.018],big?48:41,true)
 }
 function scopeCam(){viewLocal(close21,[0,.072,.149],[0,.021,.001],40,true)}
 function proCamera(){
@@ -82,6 +82,7 @@ function proCamera(){
 }
 function armPick(cmd,active=4,opts={}){
  for(let i=0;i<active;i++){
+  if(opts.freeOnly&&S.docked[i])continue
   const label=(i+1)+' 号臂',z=sleeveZones[i]
   hit(z,cmd+':'+i,label,{drag:!!opts.drag})
   pin(()=>armPoint(i,opts.y||.429),label,cmd+':'+i,opts.highlight===i?'active':'',[(i===0||i===3)?0:0,i%2? -18:11])
@@ -132,6 +133,56 @@ function insertPorts(after){
  })
 }
 function assemblyPhase(){return S.plan[Math.min(S.plan.length-1,S.step)]}
+// The recess and its hit test share the assembly coordinate system.
+const buildPad=group(assembly,origin5.x-.034,.003,origin5.z)
+const padBase=box(buildPad,.328,.004,.135,0,0,0,mat(0x1b5361,.72),.002)
+const padEdge=mat(0x88eff2,.52)
+for(const side of [-1,1]){
+ box(buildPad,.319,.002,.003,0,.003,side*.064,padEdge)
+ box(buildPad,.003,.002,.131,side*.16,.003,0,padEdge)
+}
+sign(buildPad,.16,.028,0,.003,.088,'戳卡装配区','#154556',115).rotation.x=-PI/2
+let pieceDrag=null
+function movePiece(i,ray,source='mouse'){
+ if(screen||motion||current!==3||assemblyPhase().kind!=='assemble'||i<S.part||!pieces[i])return
+ if(pieceDrag&&pieceDrag.source!==source)return
+ const plane=new T.Plane(V(0,1,0),-world(buildPad).y)
+ const pt=ray.intersectPlane(plane,V())
+ if(!pt)return
+ const v=assembly.worldToLocal(pt)
+ const fits=Math.abs(v.x-buildPad.position.x)<=.168&&Math.abs(v.z-buildPad.position.z)<=.075
+ pieceDrag={i,source,fits}
+ const a=pieces[i]
+ a.g.position.set(clamp(v.x,-.588,.588),.048,clamp(v.z,-.34,.326))
+ a.g.rotation.x=.07;a.shadow.visible=false
+ padBase.material.color.setHex(fits?0x097464:0x1b5361)
+ invalidate()
+}
+function dropPiece(commit,source){
+ if(!pieceDrag||source!==undefined&&pieceDrag.source!==source)return
+ const {i,fits}=pieceDrag;pieceDrag=null;padBase.material.color.setHex(0x1b5361)
+ if(!commit||!fits||blockStage()||current!==3||i!==S.part){
+  clearPieces5();pieces[i].shadow.visible=true;invalidate()
+  if(commit&&!fits)say('拖入下方装配区再松开')
+  else if(commit&&!blockStage()&&current===3&&i!==S.part)assemblyStage.action('piece',i)
+  return
+ }
+ assemblyStage.action('piece',i)
+}
+const tipView=headTray.slice(0,5).map(({holder},i)=>{
+ const a=holder.clone()
+ instruments.add(a);a.visible=false;a.scale.setScalar(1.28)
+ a.position.set(-.524,.002,.031)
+ const tag=sign(a,.193,.028,0,.01,.091,'工作端  ·  '+toolIds[i],'#143d50',98)
+ tag.rotation.x=-PI/2
+ return a
+})
+function previewTip(cmd){
+ const i=cmd?.startsWith('x:take:')?Number(cmd.slice(7)):-1
+ const show=current===3&&!screen&&!motion&&S&&i>=0&&i<5&&rack4[i].visible&&
+  (assemblyPhase().kind==='tool'||assemblyPhase().kind==='guard'&&S.held===9)
+ tipView.forEach((v,j)=>{const on=!!show&&i===j;if(on!==v.visible){v.visible=on;invalidate()}})
+}
 function assemblyTable(){
  const idx=S.part
  clearPieces5()
@@ -149,7 +200,7 @@ function animatePiece(i,done){
  const target=z.clone();target.x+=i===1?.041:i===2?.107:0
  animate(648,t=>{
   let u=sm(t/.72);a.g.position.copy(pos).lerp(target,u);a.g.position.y+=.064*Math.sin(u*PI)
-  a.g.rotation.x=.7*(1-u);a.g.position.x=mix(a.g.position.x,z.x,sm((t-.72)/.28));body.position.y=from*(1-u)
+  a.g.rotation.x=.07*(1-u);a.g.position.x=mix(a.g.position.x,z.x,sm((t-.72)/.28));body.position.y=from*(1-u)
  },()=>{a.g.visible=false;body.position.copy(dir);onTable[i].visible=true;tone(785);done()})
 }
 function isQ(){return assemblyPhase().kind==='quiz'}
@@ -161,7 +212,7 @@ const assemblyStage={
   if(S.autoDock)return '观察 1、2、3 号机械臂自动对接'
   const p=assemblyPhase(),t=p.kind
   if(t==='assemble')return '组装戳卡　'+(S.sets+1)+' / '+activeArms()+' 组　·　已接入 '+S.part+' / 3 件'
-  if(t==='dock')return ['选择 '+(p.arm+1)+' 号臂，对准对应切口','点选对应的切口','按下支架杆','将套管翼片卡入夹座','松开支架杆，检查锁定','按小臂按钮，确认蓝灯'][S.lock]
+  if(t==='dock')return ['选择 '+(p.arm+1)+' 号臂对接戳卡','点选腹部已放置的戳卡','按下支架杆','将套管翼片卡入夹座','松开支架杆，检查锁定','按小臂按钮，确认蓝灯'][S.lock]
   if(t==='white')return '在镜头控制头上完成白平衡校准'
   if(t==='target')return '长按定位键，确认定位'
   if(t==='quiz')return '选择与手术入路相符的答案'
@@ -170,6 +221,7 @@ const assemblyStage={
  },
  show(reframe){
   const p=assemblyPhase(),t=p.kind,n=activeArms()
+  dropPiece(false);previewTip('')
   bench.position.set(-1.132,0,-1.745)
   bench.visible=t==='assemble'||t==='guard'||t==='tool'||t==='lens'
   assembly.visible=t==='assemble';instruments.visible=bench.visible&&!assembly.visible
@@ -205,14 +257,12 @@ const assemblyStage={
  dockShow(p,reframe){
   const j=p.arm,h=jointKeys[j]
   if(S.lock<2){
-   exposeSites(4,S.docked)
-   if(S.held<0)armPick('x:arm',4,{drag:true,highlight:S.held})
+   if(S.held<0)armPick('x:arm',4,{drag:true,highlight:S.held,freeOnly:true})
    for(let [i,u] of portals.entries()){
-    if(!S.docked[i])hit(u.j,'x:port:'+i,'腹部切口',{priority:.2,anatomy:true})
+    if(!S.docked[i])hit(u.j,'x:port:'+i,'戳卡套管座',{priority:.2,anatomy:true})
    }
-   if(reframe){if(S.held>=0)bareSitesCam();else onDockCamera(j,false)}
+   if(reframe){if(S.held>=0)trocarCam();else onDockCamera(j,false)}
   }else{
-   exposeSites(4,S.docked.map((v,i)=>v||i===j))
    poseRail(j,'dock',S.lock===2?.94:1);h.latch.visible=true;h.latch.rotation.x=S.lock===3||S.lock===4?-.71:0
    const q=S.lock===3?h.b:S.lock===5?film.G['A'+(j+1)+'_09']:h.a
    if(S.lock===5){
@@ -227,6 +277,7 @@ const assemblyStage={
   }
  },
  drag(cmd,x,y){
+  if(cmd.startsWith('x:piece:')){aimAt(x,y);return movePiece(+cmd.split(':')[2],raycaster.ray)}
   if(!cmd.startsWith('x:arm:'))return
   const id=+cmd.split(':').pop()
   if(S.docked[id])return
@@ -236,11 +287,11 @@ const assemblyStage={
   film.controllers[id].move(localPoint(film.root,pt),.98);invalidate()
  },
  drop(cmd,h){
-  if(cmd.startsWith('x:piece:'))return this.action('piece',+cmd.split(':').pop())
+  if(cmd.startsWith('x:piece:'))return dropPiece(true,'mouse')
   if(S.drag<0)return
   S.held=S.drag;S.drag=-1;S.lock=1
   if(h?.cmd.startsWith('x:port:'))this.action('port',+h.cmd.split(':').pop())
-  else refresh(false,false)
+  else refresh(true,false)
  },
 
  action(v,i,ctx={}){
@@ -248,7 +299,8 @@ const assemblyStage={
   if(v==='return'){S.held=-1;S.lock=0;refresh(true,false);return}
   if(t==='quiz')return handleQuiz(p.quiz,v,i,()=>this.next())
   if(t==='assemble'&&v==='piece'){
-   if(i!==S.part){S.broken=true;say('顺序不符，下一件应为'+names4[S.part],true);return}
+   if(ctx.source==='screen'||ctx.source==='key'||ctx.source==='xr'){say('请将零件拖入下方装配区');return}
+   if(i!==S.part){S.broken=true;speak('对不起，装错了');say('顺序不符，下一件应为'+names4[S.part],true);return}
    animatePiece(i,()=>{
     S.part++
     if(S.part<3){refresh(false,false);say(names4[i]+'已装入');return}
@@ -267,9 +319,9 @@ const assemblyStage={
     S.held=i;S.lock=1;refresh(true,false);return
    }
    if(v==='port'){
-    if(S.held<0){say('先选 '+(p.arm+1)+' 号机械臂，再选切口',true);return}
+    if(!Number.isInteger(i)||i<0||i>=n||S.docked[i]||S.lock>1)return
+    if(S.held<0){say('先选 '+(p.arm+1)+' 号机械臂，再选戳卡',true);return}
     if(i!==p.arm||S.held!==p.arm){this.assess(false,false);return}
-    portals[i].p.visible=portals[i].mark.visible=true
     animate(847,k=>poseRail(i,'dock',k*.94),()=>{S.lock=2;refresh(true)});return
    }
    if(v==='latch'&&S.lock>1){
@@ -350,11 +402,11 @@ const assemblyStage={
   if(S.inserting||S.autoDock)return dockBar('<strong>演示进行中</strong>')
   if(t==='quiz')return quizMarkup(p.quiz)
   const v=btn('lesson:2',ico('play')+'操作视频'),skip=btn('pass','跳过此项','minor')
-  if(t==='assemble')return dockBar(v+btn('info:trocar','装配图')+'<small>点击或拖动零件装入</small>'+skip)
-  if(t==='dock')return dockBar(v+skip+(S.lock===1?btn('x:return','取消选择'):S.lock>1?btn('x:latch',['','','按下支架杆','卡入翼片','松开锁定','按小臂键'][S.lock],'primary'):'<small>先选机械臂，再点切口</small>'))
+  if(t==='assemble')return dockBar(btn('info:trocar','装配图')+'<small>'+(isXR()?'按住扳机拖入装配区，松开装入':'将零件拖入下方装配区')+'</small>'+skip)
+  if(t==='dock')return dockBar(v+skip+(S.lock===1?btn('x:return','取消选择'):S.lock>1?btn('x:latch',['','','按下支架杆','卡入翼片','松开锁定','按小臂键'][S.lock],'primary'):'<small>先选机械臂，再点戳卡</small>'))
   if(t==='white'||t==='target')return dockBar(v+btn('info:lens','按键图')+skip+'<small>在控制头上操作</small>')
   let text=S.held<0?'':S.held===9?'尖端保护器':S.held===8?'内窥镜':gearNames[S.held]
   return dockBar(v+(text?'<div class="chip">已拿取　'+text+'</div>'+btn('x:return',keyLabel('F','放回')):'')+skip)
  },
- leave(){for(const x of jointKeys)x.latch.visible=false;glowLights.forEach(g=>g.visible=false)}
+ leave(){dropPiece(false);previewTip('');for(const x of jointKeys)x.latch.visible=false;glowLights.forEach(g=>g.visible=false)}
 }

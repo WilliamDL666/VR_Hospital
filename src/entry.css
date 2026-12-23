@@ -1,0 +1,29 @@
+#app .entryPage,#app .lockerHUD{position:absolute;inset:0;color:#f3fbff}
+#app .entryPage{pointer-events:auto;background:linear-gradient(90deg,#0a203559,transparent 75%),var(--hall) center/cover;overflow:auto}
+#app .entryPage .mast,#app .lockerHUD .mast{position:relative;left:auto;right:auto;top:auto;width:auto;margin:2.2vh 3.6vw;padding:0}
+#app .lockerHUD .mast{padding:.6rem 1.2rem;border-radius:1rem;background:#112f40ed}
+#app .entryBody{position:absolute;left:6vw;top:51%;width:min(44vw,76vh,740px);transform:translateY(-46%)}
+#app .entryRule{height:1px;background:linear-gradient(90deg,#a8dcff,#d7eeff55);margin:2.4vh 0 4vh}
+#app .roleGrid,#app .entryActions{display:flex;gap:1.5vw}
+#app .entryPage button{background:#112b47bd;border-color:#9fcae276;box-shadow:inset 0 1px 14px #81d4ff20;backdrop-filter:blur(9px)}
+#app .entryPage button:hover{background:#245174d4;border-color:#9ee0ff}
+#app .entryPage button.selected{background:#145966d9;border-color:#80ffed;box-shadow:0 0 0 2px #7ef8ea,0 7px 40px #3ae0e53d}
+#app .entryPage button.primary{background:#89f1de;color:#103649}
+#app .entryPage .roleCard{width:46%;flex-direction:column;padding:0;overflow:hidden;gap:0;position:relative;border-radius:1.05rem}
+#app .roleCard span{font-size:1.32rem;padding:.78rem 0;font-weight:600}
+#app .roleCard.selected:after{content:'✓';position:absolute;right:.65rem;top:.5rem;background:#88f5de;color:#11445a;width:1.6rem;line-height:1.6rem;border-radius:50%}
+.portrait{width:100%;aspect-ratio:.78;background:var(--roles) 7.3% 70.1% / 490% auto no-repeat}
+.portrait1{background-position:36.35% 70.1%}
+#app .caseList{display:grid;gap:1.25rem}
+#app .caseList button{justify-content:space-between;font-size:clamp(20px,1.63vw,38px);font-weight:600;min-height:4.12em;text-align:left;padding:0 1.36em}
+#app .entryActions{margin-top:4vh;align-items:center}
+#app .entryActions .primary,.lockerStep .primary{min-width:9em;font-size:1.14rem;font-weight:bold;padding:.78em 1.4em}
+#app .lockerStep,#app .reviewGoods{position:absolute;bottom:3.3vh;display:flex;align-items:center;gap:1rem;background:var(--fog);backdrop-filter:blur(10px);padding:.75rem 1rem;border-radius:1rem;box-shadow:var(--shade);border:1px solid var(--line)}
+#app .lockerStep{left:50%;transform:translateX(-50%);white-space:nowrap}
+#app .reviewGoods{right:var(--gap);max-width:78vw;color:#e3f7f8}
+#app .emptyGoods{padding:4rem 1rem;text-align:center;color:#c6dae5}
+#app .syncLine{font-size:.92rem;color:#b9dfeb;display:block;margin-top:.63rem}
+#app .syncLine[data-state="saved"]{color:#84f3d3}
+#app .syncLine[data-state="error"]{color:#ffcf8d}
+@media(max-aspect-ratio:1/1){#app .entryBody{width:86vw;left:7vw}#app .entryPage{background-position:37% center}#app .entryPage .mast,#app .lockerHUD .mast{flex-wrap:wrap;gap:.4rem}#app .reviewGoods{flex-direction:column;gap:.3rem}#app .lockerStep{flex-direction:column}}
+@media(max-height:520px){#app .entryBody{width:72vh;top:56%}#app .entryBody h1{font-size:1.55rem}#app .entryRule{margin:1vh 0 2vh}#app .entryActions{margin-top:2vh}#app .caseList button{min-height:2.6em}#app .roleCard span{font-size:1rem;padding:.31em 0}}

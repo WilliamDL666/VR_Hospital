@@ -1,0 +1,72 @@
+// Run against the production web bundle and an ephemeral loopback database.
+const {chromium}=require('playwright-core'),{spawn,execFileSync}=require('child_process')
+const {once}=require('events'),{open,snap}=require('./browser.cjs')
+const fs=require('fs'),path=require('path'),assert=require('node:assert/strict')
+;(async()=>{
+ const temp=fs.mkdtempSync(path.resolve(__dirname,'scores-'))
+ const db=path.join(temp,'test.sqlite3')
+ const python=process.env.PYTHON||'python'
+ const server=spawn(python,['service/server.py','--port','0','--site','qa/deployed','--database',db],{windowsHide:true})
+ let br
+ try{
+  const [line]=await once(server.stdout,'data')
+  const base=/http:\/\/127\.0\.0\.1:\d+\//.exec(line.toString())[0]
+  const endpoint=base+'api/results'
+  br=await chromium.launch({executablePath:process.env.BROWSER_PATH||(process.platform==='win32'?'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe':undefined),headless:true,args:['--ignore-gpu-blocklist','--enable-unsafe-swiftshader','--disable-background-networking']})
+  const p=await br.newPage({viewport:{width:1280,height:720}}),errors=[]
+  p.on('pageerror',e=>errors.push(e.message))
+  const submit=body=>fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
+  const go=c=>p.locator('[data-do="'+c+'"]:visible').last().click({timeout:15000})
+  const pending=()=>p.evaluate(()=>Object.keys(localStorage).filter(k=>k.startsWith('or-sim:outbox:')).map(k=>JSON.parse(localStorage[k])))
+  const empty=()=>p.waitForFunction(()=>!Object.keys(localStorage).some(k=>k.startsWith('or-sim:outbox:')),null,{timeout:15000})
+  await p.goto(base,{timeout:100000})
+  await p.waitForSelector('[data-do="change:0"]',{timeout:110000})
+  assert.equal(await p.evaluate(()=>window.HOSPITAL_RESULTS_URL),'/api/results')
+  for(const cmd of ['sound','change:0','change:1','change:2','role:0','roleOK','pickCase:0','startExam','x:check'])await go(cmd)
+  await p.context().setOffline(true)
+  await go('submitGoods')
+  await p.waitForSelector('.syncLine[data-state="pending"]')
+  const [a]=await pending()
+  assert.ok(a&&!a.skipped&&a.stage===0&&a.points===0)
+  assert.ok(!(await p.locator('.syncLine').innerText()).includes('已上传'))
+  await p.context().setOffline(false)
+  await empty()
+  await p.waitForSelector('.syncLine[data-state="saved"]')
+  assert.equal((await submit(a)).status,200)
+  assert.equal((await submit({...a,points:2})).status,409)
+  assert.equal((await submit({...a,points:21})).status,400)
+  assert.equal((await submit({...a,role:1})).status,400)
+  assert.equal((await submit({...a,id:'a'.repeat(32)})).status,409)
+  assert.equal((await fetch(endpoint)).status,404)
+  assert.equal((await fetch(base+'private/scores.sqlite3')).status,404)
+  await go('next')
+  // A 200 from an unrelated page is not a valid receipt. Persist across a browser reload.
+  await p.route(endpoint,r=>r.fulfill({status:200,contentType:'application/json',body:'{"saved":true,"id":"wrong"}'}))
+  await go('panel:skip');await go('skip')
+  await p.waitForFunction(()=>Object.keys(localStorage).some(k=>k.startsWith('or-sim:outbox:')))
+  const [b]=await pending()
+  assert.equal(b.skipped,true);assert.equal(b.run,a.run)
+  await p.reload({timeout:120000})
+  await p.waitForSelector('[data-do="change:0"]',{timeout:110000})
+  assert.equal((await pending())[0].id,b.id)
+  await p.unroute(endpoint)
+  await p.evaluate(()=>window.dispatchEvent(new Event('online')))
+  await empty()
+  // End-to-end report from the real exam UI including a long, multi-stage route.
+  for(const cmd of ['sound','change:0','change:1','change:2','role:1','roleOK','pickCase:1','startExam'])await go(cmd)
+  for(let i=0;i<4;i++){await go('panel:skip');await go('skip')}
+  await empty();await p.waitForSelector('.syncLine[data-state="saved"]')
+  await snap(p,'31-confirmed')
+  assert.equal(await p.locator('#hud button').count(),1)
+  const report=execFileSync(python,['service/server.py','--database',db,'--report'],{encoding:'utf8',windowsHide:true})
+  assert.ok(report.includes(a.run.slice(0,10))&&report.includes('2/5')&&report.includes('4/4'),report)
+  assert.deepEqual(errors,[])
+  console.log('PASS live SQLite receiver, offline, reconnect, reload, invalid receipt, duplicates, validation, report and website isolation')
+ }finally{
+  if(br)await br.close()
+  server.kill()
+  if(server.exitCode===null&&server.signalCode===null)await once(server,'exit')
+  if(fs.existsSync(db))fs.unlinkSync(db)
+  fs.rmdirSync(temp)
+ }
+})().catch(e=>{console.error(e);process.exitCode=1})

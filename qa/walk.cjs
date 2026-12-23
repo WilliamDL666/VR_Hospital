@@ -29,7 +29,7 @@ function learnWalk(){
   if(!bayReady())throw Error('failed to park '+S.push.at.toArray())
   doAction('x:submit')
  }
- function prepPick(){stride(-2.612,-2.145)}
+ function prepPick(){stride(-2.612,-3.554)}
  function prepDrop(){stride(-2.102,-2.018)}
  function bedPickup(){if(S.foot.x<.4){stride(-.746,-1.293);stride(.646,-1.293)}stride(.646,-.744)}
  function bedPlace(){

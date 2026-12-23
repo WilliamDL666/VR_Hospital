@@ -35,7 +35,7 @@ const server=http.createServer((req,res)=>{
  const go=async cmd=>p.locator('[data-do="'+cmd+'"]:visible').last().click({timeout:22000})
  assert(!fetched.some(r=>r[0].startsWith('media/')),'eager media download')
  console.log('Static loaded',fetched.length,'requests, videos not prefetched')
- await go('sound');await go('pickCase:0')
+ await go('sound');await go('practice');await go('pickCase:0')
  const lengths=[]
  async function player(){
   await p.waitForFunction(()=>document.querySelector('video')?.readyState>=2)
@@ -46,17 +46,17 @@ const server=http.createServer((req,res)=>{
  }
  await go('level:2');await player();for(let i=0;i<4;i++)await go('x:fit:'+i);await go('x:cover');await go('x:submit')
  await p.waitForSelector('.resultscore');assert.match(await p.locator('.resultscore').innerText(),/20/)
- await go('next');await go('lesson:2');await player()
+ await go('next');await go('pass');await go('lesson:2');await player()
  await go('menu:levels');await go('level:5');await go('lesson:1');await player()
  await go('menu:levels');await go('menu:cases');await go('pickCase:1');await go('level:7')
  await snap(p,'siteCable');await go('panel:skip');await go('skip');await go('x:grip')
  await go('menu:levels');await go('menu:scores')
- const [d]=await Promise.all([p.waitForEvent('download'),go('export')])
- assert(fs.readFileSync(await d.path(),'utf8').includes('肾部分切除术'))
+ assert.equal(await p.locator('[data-do="export"]').count(),0)
+ assert.match(await p.locator('#hud').innerText(),/练习成绩/)
  assert.equal(new Set(fetched.filter(r=>r[0].startsWith('media/')).map(r=>r[0])).size,3)
  assert(lengths[0]>92&&lengths[1]===64&&lengths[2]>167)
  assert.deepEqual(errors,[]);assert.deepEqual(blocked,[])
- console.log('PASS HTTP',lengths, 'no third-party calls, both cases, manual control, skip, movie seek and CSV verified')
+ console.log('PASS HTTP',lengths, 'no third-party calls, both cases, manual control, skip, movie seek and report verified')
  fs.writeFileSync('qa/hosting.json',JSON.stringify({lengths,fetched,blocked,errors},null,2))
  }finally{await br.close()}
 })().catch(e=>{console.error(e.stack.slice(0,500));process.exitCode=1}).finally(()=>server.close())

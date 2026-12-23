@@ -32,7 +32,7 @@ const record=process.argv.includes('--record'),dest=path.resolve(__dirname,'capt
  const slot=i=>'world(stock.hitSlots['+i+'])'
  try{
   await ev('qa.sound(false)')
-  await p.click('[data-do="pickCase:0"]');await p.click('[data-do="level:0"]');if(record)await cdp.send('Page.startScreencast',{format:'jpeg',quality:80,everyNthFrame:2});await wait(500)
+  await p.click('[data-do="practice"]');await p.click('[data-do="pickCase:0"]');await p.click('[data-do="level:0"]');if(record)await cdp.send('Page.startScreencast',{format:'jpeg',quality:80,everyNthFrame:2});await wait(500)
   // Too far: only the distance is shown, the feet do not move.
   await look(slot(12));await aim('x:pick:12');const at=await ev('S.foot.toArray()')
   await ok('distance hint',"toastNode.textContent.includes('还差')")

@@ -1,0 +1,30 @@
+const {open,snap}=require('./browser.cjs'),assert=require('node:assert/strict')
+;(async()=>{
+ const {br,p,errors}=await open(1200,675)
+ try{
+  const run=s=>p.evaluate(s=>qa.eval(s),s)
+  await run("qa.fast(true);qa.sound(false);choose(0);enter(3,true);doAction('pass');qa.frame()")
+  const coords=()=>run("portals.map(t=>[t.p.visible,world(t.j).toArray(),new T.Box3().setFromObject(t.p).max.y])")
+  console.log("ports",await coords())
+  await snap(p,'31-dock')
+  for(let i=0;i<4;i++){
+   assert.ok((await coords()).every(x=>x[0]))
+   await run("doAction('x:arm:"+i+"');qa.frame()")
+   if(i===0||i===1)await snap(p,'31-select'+i)
+   const pt=await run("qa.targets().find(v=>v[0]==='x:port:"+i+"')")
+   assert.ok(pt)
+   await p.mouse.click(pt[1],pt[2])
+   assert.equal(await run('S.lock'),2)
+   if(i===1||i===0)await snap(p,'31-seat'+i)
+   for(let j=0;j<4;j++)await run("doAction('x:latch');qa.frame()")
+   console.log(i,await run('[S.step,S.points,world(film.controllers['+i+'].rail).distanceTo(dockAt('+i+'))]'))
+  }
+  await run("enter(2,true);stopVideo();screen='';refresh(true);qa.frame();roomView();qa.frame()")
+  await snap(p,'31-room')
+  await run("fly([2.24,1.88,-1.07],bedCenter.clone().setY(1),50,true);qa.frame()")
+  await snap(p,'31-patient')
+  await run("choose(1);enter(3,true);doAction('pass');qa.frame()")
+  assert.deepEqual((await coords()).map(x=>x[0]),[true,true,true,false])
+  assert.deepEqual(errors,[])
+ }finally{await br.close()}
+})().catch(e=>{console.error(e);process.exit(1)})

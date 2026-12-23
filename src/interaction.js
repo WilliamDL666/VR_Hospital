@@ -7,7 +7,7 @@ let headlessFast=false,elapsed=0,lastDistance=1.2,viewFov=45,panPointer=null,foc
 const toastNode=document.createElement('div'),pointerNode=document.createElement('div')
 toastNode.id='tooltip';pointerNode.id='spot';hot.append(toastNode,pointerNode)
 function invalidate(n=2){paintFrames=Math.max(paintFrames,n)}
-function clearHint(){for(const p of pins)p.dom.classList.remove('aimed');if(current===1&&hover)toolHover('');hint='';toastNode.className='';pointerNode.className='';hover=null;view.style.cursor=''}
+function clearHint(){if(current===3)previewTip('');for(const p of pins)p.dom.classList.remove('aimed');if(current===1&&hover)toolHover('');hint='';toastNode.className='';pointerNode.className='';hover=null;view.style.cursor=''}
 function clearTargets(){
  zones=[];pins.forEach(p=>p.dom.remove());pins=[];clearHint()
 }
@@ -53,6 +53,7 @@ function showHover(h,x,y){
  if(!h){clearHint();return}
  if(h.anatomy){clearHint();hover=h;view.style.cursor='pointer';return}
  if(current===1)toolHover(h.cmd)
+ if(current===3)previewTip(h.cmd)
  if(hover?.cmd!==h.cmd)invalidate();hover=h
  const gap=reachGap(h.cmd),tagged=pins.find(p=>p.dom.dataset.do===h.cmd&&!p.dom.hidden)
  for(const p of pins)p.dom.classList.toggle('aimed',p===tagged)
@@ -96,7 +97,7 @@ function finishMotion(){
  const v=motion;if(!v)return;motion=null;v.update(1);invalidate();v.end?.()
 }
 function stopAnimation(){motion=null;flight=null;invalidate()}
-function cancelHolding(){releasePad();if(heldPress){heldPress.el?.style.removeProperty('--hold');heldPress=null}down=null;panPointer=null;lesson?.release?.();invalidate()}
+function cancelHolding(){dropPiece(false);releasePad();if(heldPress){heldPress.el?.style.removeProperty('--hold');heldPress=null}down=null;panPointer=null;lesson?.release?.();invalidate()}
 function holdCmd(command,ctx,ms,el){
  if(!ms)return false
  if(heldPress)return true
@@ -191,9 +192,9 @@ for(let root of [hud,hot]){
 window.addEventListener('keydown',e=>{
  if(isXR()||e.metaKey||e.ctrlKey||e.altKey||e.target.matches('input,textarea'))return
  if(e.key==='F1'){e.preventDefault();if(current>=0&&!videoOpen&&!screen)doAction('panel:help');return}
- if(e.key==='Escape'){if(!motion){if(screen)closeMenu();else if(current>=0)menu('levels')}return}
+ if(e.key==='Escape'){if(!motion){if(screen)closeMenu();else if(current>=0){if(exam){back='';menu('help')}else menu('levels')}}return}
  if(e.repeat)return
- if(screen==='cases'&&['Digit1','Digit2'].includes(e.code)){choose(+e.key-1);return}
+ if(screen==='cases'&&['Digit1','Digit2'].includes(e.code)){doAction('pickCase:'+(+e.key-1));return}
  if(videoOpen&&e.code==='Space'){e.preventDefault();mediaAction('play');return}
  if(screen==='complete'&&e.code==='Enter'){e.preventDefault();nextStage();return}
  if(blockStage())return
@@ -218,7 +219,7 @@ function walk(dt){
  if(!x&&!z)return
  flight=null;camera.getWorldDirection(lookDir);lookDir.y=0;lookDir.normalize()
  const delta=V(-lookDir.z,0,lookDir.x).multiplyScalar(x).addScaledVector(lookDir,z).normalize().multiplyScalar(dt*1.26)
- const p=camera.position.clone().add(delta);p.x=clamp(p.x,supplyRoom.visible?-3.07:-3.693,supplyRoom.visible?3.219:3.66);p.z=clamp(p.z,-3.29,3.29)
+ const p=camera.position.clone().add(delta);p.x=clamp(p.x,supplyRoom.visible?-3.07:-orSpace.x+.27,supplyRoom.visible?3.219:orSpace.x-.27);const wallZ=supplyRoom.visible?3.29:orSpace.z-.27;p.z=clamp(p.z,-wallZ,wallZ)
  if(walkBlocked(p))return
  delta.copy(p).sub(camera.position);cameraAt(p,camTarget.clone().add(delta),viewFov)
 }

@@ -4,7 +4,7 @@ const sm=v=>.5-.5*Math.cos(PI*clamp(v)),rad=deg=>deg*PI/180,arrV=a=>Array.isArra
 const materialColor=(c,glow=0)=>{const m=mat(c,.4,.08);if(glow){m.emissive.setHex(c);m.emissiveIntensity=glow}return m}
 const isXR=()=>renderer.xr.isPresenting
 const supplyRoom=group(scene),filmRoom=group(scene),bg=group(scene),inspect=group(bg,0,1.32,0),hand=group(camera)
-supplyRoom.name='无菌物品间';filmRoom.name='手术间 · 7948 × 7172';bg.name='器械观察区'
+supplyRoom.name='无菌物品间';filmRoom.name='手术间 · 11240 × 10140';bg.name='器械观察区'
 const surfaces={},maps={},stockModels={},refPhotos={}
 function progress(text){$('load').textContent=text}
 progress('正在安装手术间设备…')
@@ -64,6 +64,8 @@ camera.near=.0025;camera.updateProjectionMatrix()
 const gridTex=tex(1024,768,(c,w,h)=>{let g=c.createRadialGradient(440,368,25,458,365,560);g.addColorStop(0,'#43606a');g.addColorStop(1,'#142f3b');c.fillStyle=g;c.fillRect(0,0,w,h);c.fillStyle='#cce5fa25';for(let x=0;x<w;x+=28)for(let y=0;y<h;y+=28)c.fillRect(x,y,1.2,1.2)})
 add(bg,new T.Mesh(new T.PlaneGeometry(10,7.5),new T.MeshBasicMaterial({map:gridTex,toneMapped:false})),0,1.33,-.54)
 box(bg,30,25,.05,0,0,-.6,flat(0x123445))
+// Double the usable envelope while keeping the authored bed, robot and all handheld assets at 1:1.
+const orSpace=Object.freeze({x:5.62,z:5.07})
 const travelBlocks={supply:[],or:[]}
 function barrier(o,w,l,margin=.09){let g=o;while(g.parent&&g.parent!==scene)g=g.parent
  const p=world(o),dir=o.getWorldDirection(V()),sw=Math.abs(dir.x)>.62
@@ -90,7 +92,7 @@ function makeShell(parent,w,d,ward){
  for(let i=0;i<4;i++){
   const side=group(shell),L=i%2?d:w,depth=i%2?w/2:d/2;side.rotation.y=i*PI/2
   box(side,L+.105,3.2,.094,0,1.59,-depth-.047,wall).name='整体无接缝墙面'
-  const door=!ward&&i===1?{width:1.4,c:1.02,title:'洁 净 走 廊'}:ward&&i===0?{width:1.48,c:.13,title:'手 术 间'}:ward&&i===3?{width:.98,c:-2.72,title:'污 物 通 道'}:null
+  const door=!ward&&i===1?{width:1.4,c:1.02,title:'洁 净 走 廊'}:ward&&i===0?{width:1.48,c:.13,title:'手 术 间'}:ward&&i===3?{width:.98,c:3.65,title:'污 物 通 道'}:null
   const panels=door?[[-L*.5,door.c-door.width/2-.045],[door.c+door.width/2+.045,L*.5]]:[[-L*.5,L*.5]]
   for(const [l,r] of panels)if(r-l>.05){
    let len=r-l,x=(l+r)*.5
@@ -124,11 +126,11 @@ function makeShell(parent,w,d,ward){
  box(shell,w+.08,.05,d+.09,0,3.212,0,ceiling)
  const slats=group(shell);slats.name='顶灯与送风区'
  const thin=mat(0xaebabc,.68,.12)
- for(let i=-3;i<=3;i++)box(slats,.006,.005,d,i*1.14,3.184,0,thin)
- for(let i=-3;i<=3;i++)box(slats,w,.005,.006,0,3.183,i*1.095,thin)
+ for(let i=-Math.floor(w/2.28);i<=w/2.28;i++)box(slats,.006,.005,d,i*1.14,3.184,0,thin)
+ for(let i=-Math.floor(d/2.19);i<=d/2.19;i++)box(slats,w,.005,.006,0,3.183,i*1.095,thin)
  const diffuser=flat(0xffffff)
- for(let i of [-1,1])for(let j of [-1,1])for(let k of [0,1]){
-  const x=i*(k?2.849:1.71),z=j*(k?.548:1.643)
+ for(let i of [-1,1])for(let j of [-1,1])for(let k of (ward?[0,1,2,3]:[0,1])){
+  const x=i*[1.71,2.849,3.99,1.71][k],z=j*[1.643,.548,2.738,3.832][k]
   box(slats,.923,.034,.642,x,3.17,z,brushed,.009)
   box(slats,.899,.009,.62,x,3.149,z,diffuser)
  }
@@ -146,7 +148,7 @@ function makeShell(parent,w,d,ward){
  return shell
 }
 const lightWall=mat(0xdbe4e3,.52,.16)
-makeShell(supplyRoom,7.16,7.32,false);makeShell(filmRoom,7.948,7.172,true)
+makeShell(supplyRoom,7.16,7.32,false);makeShell(filmRoom,orSpace.x*2,orSpace.z*2,true)
 const gears=[],gHits=[],gShades=[],gearNames=['单极弯剪','马里兰双极钳','无创双极钳','大力抓钳','无创抓钳','黑钻微型钳','达芬奇电钩','持针器']
 const table=steelTable(supplyRoom,1.702,.79,1.78,1.061,.93);table.rotation.y=-PI*.5
 table.name='器械识别区'

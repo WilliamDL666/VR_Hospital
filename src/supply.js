@@ -72,20 +72,10 @@ function stockFor(k){
  t.light=box(reader,.105,.005,.004,0,.244,.048,mat(0x39545c),.002)
  t.readerHit=zone(reader,'推车读签器',.341,.427,.176,0,.21,0)
  t.cartHit=zone(t.cart,'推车台面',1.267,.157,.65,.01,.937,0)
- const board=group(t.cart,.43,.9,-.277);board.rotation.x=-.29
- box(board,.222,.268,.018,0,.15,0,brushed,.014)
- box(board,.204,.255,.008,0,.15,.011,0xf3f6f1,.004)
- t.boardFace=printed(board,.189,.24,0,.15,.018,(g,w,h)=>{
-  g.fillStyle='#fafcfc';g.fillRect(0,0,w,h);g.fillStyle='#096969';g.fillRect(0,44,w,147);lettersAt(g,'任务清单',w/2,116,84)
-  lettersAt(g,course[k].name,w*.5,256,57,'#1d4b59')
- })
- const backPage=add(board,t.boardFace.clone(),0,.15,-.013);backPage.rotation.y=PI
- t.boardHit=zone(board,'任务清单',.243,.278,.047,0,.15,.014)
- box(board,.09,.025,.022,0,.276,.017,dvDark,.006)
  if(!storage.some(Boolean)){
   add(wallSupply,t.cabinet,-3.256,0,1.588);t.cabinet.rotation.y=PI/2
   const mate=t.cabinet.clone();add(wallSupply,mate,3.25,0,-1.423);mate.rotation.y=-PI/2
-  add(steelBank,t.cabinet.clone(),0,0,0).rotation.y=0
+  add(steelBank,t.cabinet.clone(),0,0,0).rotation.y=0;barrier(steelBank,2.7,.57)
   const west=steel22.clone();add(wallSupply,west,3.234,0,1.47);west.rotation.y=-PI/2
   barrier(t.cabinet,2.692,.54);barrier(mate,2.69,.54)
  }
@@ -123,26 +113,8 @@ function stockGrade(b){
  })
  return {type,qty,miss,extra,unread,score:(type+qty)*10/n}
 }
-// The clipboard on the cart mirrors the list: target, placed, read and what is still open.
-function updateBoard(){
- const need=S.goods.reduce((a,g)=>a+g.qty,0),put=sumArray(S.cart),read=sumArray(S.scanned)
- updatePrint(stock.boardFace,(g,w,h)=>{
-  g.fillStyle='#f4f6f4';g.fillRect(0,0,w,h);g.fillStyle='#096969';g.fillRect(0,44,w,147);lettersAt(g,'任务清单',w/2,116,84)
-  lettersAt(g,C.name,w*.5,250,54,'#1d4b59')
-  const gap=stockGap()
-  ;[['目标',need],['已放',put],['已读签',read],['缺少',gap.miss],['多放',gap.extra]].forEach(([t,n],i)=>{
-   const y=350+i*114;g.fillStyle='#d3dddf';g.fillRect(40,y+52,w-80,3)
-   lettersAt(g,t,52,y,58,'#35525d','left');lettersAt(g,n+' 件',w-52,y,62,i>2&&n?'#a3541a':'#0b5f5c','right')
-  })
- })
-}
-function stockGap(){
- let miss=0,extra=0
- S.goods.forEach((g,i)=>{const d=S.cart[i]-g.qty;if(d<0)miss-=d;else extra+=d})
- return {miss,extra}
-}
 function drawCart(){
- const t=stock;updateReader();updateBoard()
+ const t=stock;updateReader()
  t.samples.forEach((sample,i)=>{if(sample)sample.visible=i!==S.held})
  t.load.clear()
  S.cart.forEach((q,i)=>{
@@ -177,7 +149,7 @@ function briefStock(){
 }
 function stockList(review=false){
  const rows=c=>S.goods.map((a,i)=>{
-  if(a.cabId!==c)return ''
+  if(a.cabId!==c||!review&&!S.cart[i])return ''
   const q=S.cart[i],read=S.scanned[i],d=q-a.qty
   const gap=d<0?'<b class="amber">少 '+-d+'</b>':d>0?'<b class="amber">多 '+d+'</b>':read<q?'<b class="amber">漏读 '+(q-read)+'</b>':'<b class="fit">齐</b>'
   return '<div class="stockrow '+(d||read!==q?q||review?'need':'':'ok')+'">'+(review?'<span class="slot">'+a.slot+'</span><span class="name">'+a.name+'</span>':btn('locate:slot:'+i,'<small>'+a.slot+'</small> '+a.name,'stockname'))+'<span class="qty">'+a.qty+'</span><span class="qty">'+q+'</span><span class="qty'+(read<q?' amber':'')+'">'+read+'</span><span class="qty gap">'+gap+'</span>'+(review?'':'<span class="act">'+(q?btn('returnCart:'+i,'退回','linkbtn','aria-label="退回 '+a.name+'"'):'')+'</span>')+'</div>'
@@ -186,6 +158,7 @@ function stockList(review=false){
   let need=0,put=0;S.goods.forEach((a,i)=>{if(a.cabId===c){need+=a.qty;put+=S.cart[i]}})
   return '<summary><b>'+cabNames[c]+'</b><small>'+put+' / '+need+' 件</small></summary><div class="stockrow head"><span class="name">货位 · 名称</span><span class="qty">目标</span><span class="qty">已放</span><span class="qty">已读</span><span class="qty gap">差额</span>'+(review?'':'<span class="act"></span>')+'</div>'
  }
+ if(!review&&!S.cart.some(Boolean))return '<div class="emptyGoods">推车上暂无物品</div>'
  return '<div class="stockcols">'+cabNames.map((name,c)=>'<details open>'+head(c)+rows(c)+'</details>').join('')+'</div>'
 }
 const supplyStage={
@@ -204,7 +177,6 @@ const supplyStage={
   if(S.held<0){
    t.hitSlots.forEach((o,i)=>hit(o,'x:pick:'+i,S.goods[i].slot+'　'+S.goods[i].name))
    if(S.view==='focus'&&S.focus>=0)pin(()=>world(t.targets[S.focus],0,.244,.22),'拿取 '+S.goods[S.focus].name,'x:pick:'+S.focus,'active')
-   hit(coachZone,'list','带教护士 · 查看任务清单');hit(t.boardHit,'list','展开任务清单',{priority:.15})
    hit(t.cartHit,'x:check','核对已放物品')
   }else{
    const pp=t.makeItem(S.held);carryItem(pp,.139)
@@ -287,6 +259,6 @@ const supplyStage={
  skip(){this.grade()},
  ui(){
   if(S.held>=0)return dockBar('<div class="focusname"><small>目标 '+S.goods[S.held].qty+' 件　已放 '+S.cart[S.held]+' 件</small><b>'+S.goods[S.held].name+'</b></div>'+batchControl()+btn('x:store',keyLabel('F','放回'))+(S.read?btn('x:place',keyLabel('E','放入推车'),'primary'):btn('x:scan',keyLabel('E','读签'),'primary')+btn('x:place','漏读放入','muted')))
-  return dockBar(btn('list',ico('list')+'任务清单')+segmented(['all','robot','surg','cart'],['两柜','机器人柜','手术柜','推车'],S.view)+briefStock()+btn('x:check','核对推车','primary'))
+  return '<div class="reviewGoods">'+briefStock()+btn('x:check',ico('list')+'核对物品','primary')+'</div>'
  }
 }

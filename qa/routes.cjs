@@ -1,4 +1,4 @@
-// Offline start, export, skip, retry, procedure switch, repeated input and kept progress.
+// Offline start, practice isolation, skip, retry, procedure switch, repeated input and kept progress.
 const {open}=require('./browser.cjs'),fs=require('fs')
 ;(async()=>{
  const net=[],{br,p,errors}=await open(1280,720,false,async p=>{
@@ -27,11 +27,7 @@ const {open}=require('./browser.cjs'),fs=require('fs')
   await p.evaluate(()=>{qa.enter(7,true);qa.doAction('panel:skip');qa.doAction('skip')})
   ok('整关跳过记 0 分并进入下一关',await q('attempts[0][7].skipped&&attempts[0][7].done&&attempts[0][7].points===0&&current===8'))
   await p.evaluate(()=>qa.doAction('retry:7'));ok('重试恢复初始',await q('!S.done&&S.linked.every(x=>!x)'))
-  const [d]=await Promise.all([p.waitForEvent('download'),p.evaluate(()=>qa.doAction('export'))]),csv=fs.readFileSync(await d.path(),'utf8')
-  ok('CSV 有 BOM、表头与两岗位合计',csv.charCodeAt(0)===0xfeff&&csv.includes('"术式","岗位","考核项目","满分","得分"')&&(csv.match(/"合计"/g)||[]).length===2)
-  const [slot,name,qty,read]=await q('[S0.goods[12].slot,S0.goods[12].name,S0.cart[12],S0.scanned[12]]'.replaceAll('S0','attempts[0][0]'))
-  const row=csv.split('\r\n').find(r=>r.includes('"'+slot+'","'+name+'"'))?.split(',').map(s=>s.replaceAll('"',''))
-  ok('CSV 物品行与推车一致',row&&+row[4]===qty&&+row[5]===read)
+  ok('练习不提交考核成绩',await q("scoreBuffer.size===0&&!exam"))
   ok('页面无报错',errors.length===0&&net.length===0)
   console.log('ROUTES',done.length,'checks OK');done.forEach(k=>console.log(' ·',k))
  }finally{await br.close()}

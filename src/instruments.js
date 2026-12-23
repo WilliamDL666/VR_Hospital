@@ -86,6 +86,11 @@ const close21=group(theatre,-1.32,1.4,-1.63),scope= lens21(close21)
 close21.rotation.set(-.28,0,.05)
 for(let i=0;i<3;i++)scopeBtns.push(pad4(close21,scope.keys[i].name,'key',i,.01055,.014,.008,(i-1)*.0106,.029,.0295))
 const steelBed=title4(group(patient),'手术床与护栏')
+box(steelBed,.79,.073,.925,0,.09,.41,brushed,.027)
+for(let x of [-.313,.313])for(let z of [.036,.803]){
+ axial(steelBed,V(x-.027,.061,z),V(x+.027,.061,z),.06,dvDark)
+}
+contact(steelBed,0,.002,.41,1.325,1.424,.89)
 box(steelBed,.61,.6,.71,0,.365,.41,chrome,.076);box(steelBed,.78,.112,2.28,0,.72,.436,trim,.036)
 box(steelBed,.76,.088,2.245,0,.817,.436,dvDark,.033)
 for(let s of [-1,1])box(steelBed,.025,.04,2.18,s*.40,.704,.435,inox,.004)
@@ -97,7 +102,7 @@ function draped(id,x0,x1,z0,z1,ho,m,fold){
  let x=x0+(x1-x0)*u.getX(i),z=z1-(z1-z0)*u.getY(i)
  let r=Math.max(0,Math.abs(x)-.397),q=Math.max(0,Math.abs(z-cx)-1.139),h=surface(x,z)+ho
  if(fold){h+=.008*Math.cos(z*11+x*7)*Math.sin(x*17)+.0022*Math.sin(94*x+Math.sin(z*31)*1.3)+.0035*Math.sin(x*41+z*9)+.003*Math.cos(43*z+7*x)+.004*Math.sin(19*x-18*z)+.002*Math.sin(93*z-34*x)+.015*Math.exp(-((Math.abs(z-cx)-.146)**2)*3900)+.009*Math.exp(-((Math.abs(x)-.201)**2)*3500)
- if(Math.abs(x)<.23&&Math.abs(z-cx)<.21)h=Math.max(h,surface(x,z)+.005);h+=.073*Math.exp(-((z-1.285)**2)*16-x*x*7)-Math.hypot(r*1.50,q*1.32);x-=Math.sign(x)*r*.75;x+=Math.sign(x)*r*.053*Math.sin(z*31+7*x);z-=Math.sign(z-cx)*q*.66}
+ if(Math.abs(x)<.23&&Math.abs(z-cx)<.21)h=Math.max(h,surface(x,z)+.005);h+=.073*Math.exp(-((z-1.285)**2)*16-x*x*7)+.066*Math.exp(-((z+.338)**2)*54-x*x*22)-Math.hypot(r*1.50,q*1.32);x-=Math.sign(x)*r*.75;x+=Math.sign(x)*r*.053*Math.sin(z*31+7*x);z-=Math.sign(z-cx)*q*.66}
  a.setXYZ(i,x,h,z);u.setXY(i,x,z)
  }
  g.computeVertexNormals();const o=add(patient,new T.Mesh(g,m));o.name=id;o.receiveShadow=true;return o
@@ -107,15 +112,15 @@ const tissue=tex(768,768,(c,w,h)=>{c.fillStyle='#ecd9cd';c.fillRect(0,0,w,h);let
 tissue.wrapS=tissue.wrapT=T.RepeatWrapping;tissue.repeat.set(3,3);skin.map=tissue;skin.bumpMap=tissue;skin.bumpScale=.0004
 const blue=sterile.clone();blue.color.setHex(0x487fae);blue.side=T.DoubleSide
 const underWindow=draped('模拟腹部',-.223,.223,.257,.643,0,skin,false)
-for(let j of [-1,1])draped('开窗巾 · 侧垂',j<0?-.708:.20,j<0?-.20:.708,-.816,1.716,.015,blue,true)
-draped('开窗巾 · 足侧',-.202,.202,-.816,.306,.016,blue,true);draped('开窗巾 · 头侧',-.202,.202,.594,1.716,.016,blue,true)
+for(let j of [-1,1])draped('开窗巾 · 侧垂',j<0?-.708:.20,j<0?-.20:.708,-.353,1.077,.015,blue,true)
+draped('开窗巾 · 足侧',-.202,.202,-.353,.306,.016,blue,true);draped('开窗巾 · 头侧',-.202,.202,.594,1.077,.016,blue,true)
 const slot4=[]
 for(let i=0;i<4;i++){
  const [x,z]=siteCentres[0][i],y=surface(x,z)
  const g=group(patient,x,y,z);g.name=letters[i]+' 号戳卡'
  const p=finished(g,false);p.position.y=.033;p.rotation.y=Math.PI*.5
  const obt=socket(p,2)
- const j=pad4(g,'腹部切口','port',i,.055,.012,.054,0,.003,0)
+ const j=pad4(p,'戳卡套管座','port',i,.048,.046,.048,0,.021,0)
 
  const mark=contact(g,0,.002,0,.046,.054,.86);mark.rotation.y=0;mark.rotation.order='ZXY';mark.rotation.z=-x*2.15
  portals.push({g,p,j,obt,mark,v:V(x,y+.05,z)})

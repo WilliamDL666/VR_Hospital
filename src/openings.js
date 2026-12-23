@@ -59,18 +59,18 @@ function modelSites(which){
  return visible
 }
 const sites=[modelSites(0),modelSites(1)]
-function exposeSites(count,docked=null){
+function exposeSites(count,withTrocars=true){
  const o=count>0?op:-1
  sites[0].visible=o===0;sites[1].visible=o===1
  underWindow.visible=o===-1
  for(const [i,u] of portals.entries()){
-  u.g.visible=i<count;u.j.visible=i<count
-  u.p.visible=i<count&&(docked===null||!!docked[i])
+  u.g.visible=i<count
+  u.j.visible=u.p.visible=i<count&&withTrocars
   u.mark.visible=u.p.visible
  }
 }
-function bareSitesCam(){
- const p=world(patient,0,1.068,.446)
- const eye=p.clone().add(V(.002,.417,.044))
- fly(eye,p,43,true)
+function trocarCam(){
+ const p=dockAt(0).add(dockAt(3)).multiplyScalar(.5)
+ const eye=p.clone().add(V(.018,.339,.214))
+ fly(eye,p,42,true)
 }

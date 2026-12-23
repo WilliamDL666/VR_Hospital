@@ -141,7 +141,8 @@ const driveStage={
   const a=S.phase
   this.release();places.visible=a==='place';alignLayer.visible=a==='laser'||a==='complete'
   if(a==='place'||S.push?.sealed&&!S.push.skipped)placePush();else placeCart(op?'renal':'prostate')
-  setPorts(activeArms());exposeSites(activeArms(),[]);armSet(a==='laser'||a==='complete'?'ready':'stow',activeArms())
+  procedureBed.visible=alignLayer.visible;bedPatient.visible=!procedureBed.visible
+  setPorts(activeArms());exposeSites(activeArms(),false);armSet(a==='laser'||a==='complete'?'ready':'stow',activeArms())
   paintPad(S);wireBench.visible=false
   if(a==='place'){
    pushShow(reframe)

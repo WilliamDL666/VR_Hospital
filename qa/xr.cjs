@@ -25,13 +25,13 @@ function simulate(){
    xrPress(h)
    if(!keep)xrRelease(h)
   }
-  xrCenter();drawXR();screenshot('xr-cases');tap('pickCase:0');screenshot('xr-levels')
+  xrCenter();drawXR();tap('practice');screenshot('xr-cases');tap('pickCase:0');screenshot('xr-levels')
   tap('level:0');ok('supplies',current===0&&!screen)
   const at=standPoint();left.source.gamepad.axes[3]=-1
   for(let i=0;i<8;i++)xrMove(left,.04)
   ok('stick walking',standPoint().distanceTo(at)>.18)
   left.source.gamepad.axes[3]=0
-  tap('list');ok('inventory opens',screen==='inventory');tap('pageXR:1')
+  tap('x:check');ok('cart opens',screen==='check')
   screenshot('xr-notes');tap('close')
   // Approach one real stock location, raycast a controller trigger, then squeeze to return.
   function worldTap(cmd,h){
@@ -67,6 +67,23 @@ function simulate(){
   enter(2,true);ok('video opens',screen==='film')
   doAction('media:finish');for(const i of [3,1,0,2]){tap('x:fit:'+i);ok('only '+i,S.sleeved[i]);if(i===1)screenshot('xr-sleeves')}ok('sleeve',S.wrapped&&!S.points);tap('x:cover')
   ok('drape',S.covered&&!S.points);tap('x:submit');ok('cover points',S.done&&S.points===20)
+  enter(3,true)
+  const faceTarget=target=>{
+   const aim=rig.worldToLocal(world(target)).sub(right.hand.position).normalize()
+   right.hand.quaternion.setFromUnitVectors(V(0,0,-1),aim)
+   right.hand.updateMatrix();right.hand.updateMatrixWorld(true)
+  }
+  xrDesk.visible=false
+  faceTarget(pieces[0].pick);xrPress(right);ok('trigger picks part',pieceDrag?.i===0&&S.part===0)
+  faceTarget(buildPad);xrTick(.02);ok('tracked part above pad',pieceDrag?.fits)
+  xrRelease(right);ok('release assembles',S.part===1)
+  xrDesk.visible=true;doAction('pass')
+  for(let i=0;i<4;i++){
+   worldTap('x:arm:'+i,right);worldTap('x:port:'+i,right)
+   ok('trocar '+i,S.lock===2&&portals.every(v=>v.p.visible))
+   for(let j=0;j<4;j++)doAction('x:latch')
+  }
+  ok('four docks in XR',S.points===8)
   choose(1);enter(8,true);tap('x:grip');ok('grip',pushing())
   screenshot('xr-moving')
   const old=S.push.at.clone()

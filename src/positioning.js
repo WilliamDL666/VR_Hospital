@@ -61,6 +61,23 @@ for(let s of [-1,1]){
  soft(h,0,.049,-.838,.056,.115,.077,sheetWhite).rotation.x=-.23
  legPair.push(h)
 }
+// Independent, fully clothed patient for pre-draping and cart positioning. Do not inherit a prior C01 pose.
+const bedPatient=group(filmRoom,bedCenter.x,.863,bedCenter.z)
+bedPatient.name='术前模拟患者 · 头足可见'
+bedPatient.add(torso.clone(),...legPair.map(o=>o.clone()))
+for(const [x,z,w,d] of [[0,.27,.685,1.21],[0,-.524,.43,.97]])contact(bedPatient,x,.003,z,w,d,.59)
+box(bedPatient,.352,.057,.346,0,.024,.798,linen,.026)
+// Leave the head and both covered feet beyond the edges of the fenestrated sheet.
+const drapeEnds=group(procedureBed,0,.863,.45)
+const neckEnd=group(drapeEnds,0,.118,0)
+neckEnd.add(bodyHead.clone(),neckBand.clone())
+box(drapeEnds,.352,.057,.346,0,.024,.798,linen,.026)
+for(const leg of legPair){
+ const stocking=leg.clone()
+ stocking.scale.set(1,.82,.36);stocking.position.z=-.662;stocking.position.y=.084
+ drapeEnds.add(stocking)
+}
+box(drapeEnds,.384,.05,.082,0,.041,-.834,linen,.018)
 // Drape over the moving surface of the gown. The border remains free to hang off the shoulders.
 const thermalLayer=group(bodyRoot),sheetCols=57,sheetRows=73
 const sheetGrid=new T.PlaneGeometry(1,1,sheetCols-1,sheetRows-1),quiltMat=woven(0xd1e4e6,.00034)
@@ -142,6 +159,16 @@ const pControl=supportGroup('support'),pCotton=supportGroup('cotton'),pAnkles=su
 function itemFit(parent,k,x,y,z,w,h,d,yaw=0){
  const q=normalizeItem(stockModels[k],w,h,d,false);add(parent,q,x,y,z);q.rotation.y=yaw;return q
 }
+// The P04 source mesh contains just the welting. Keep it as the edge seam
+// and fit the padded core inside it before cloning for storage, hands or bed.
+{
+ const cushion=stockModels.P04,b=bounds(cushion),c=b.getCenter(V()),s=b.getSize(V())
+ const textile=woven(0x986f5c,.00036)
+ const pad=box(cushion,s.x-.001,s.y,s.z-.001,c.x,c.y,c.z,textile,.016)
+ pad.name='肩部保护垫 · 织物软芯'
+ const tab=box(cushion,.037,.015,.001,c.x+.063,c.y+.014,b.max.z,sheetWhite,.00045)
+ tab.name='布标'
+}
 const pelHead=itemFit(pPillow,'P01',0,.004,.788,.297,.096,.282)
 const renHead=itemFit(pPillow,'C07',-.095,.006,.785,.298,.096,.284)
 const partsPel=group(pBelt),partsRen=group(pBelt),pelLeg=group(pLeg)
@@ -189,12 +216,28 @@ const turnNurse=crew(personAid,'Nurse',-.02,1.838,PI,.649)
 const cabinetFrames=[],cabinetPacks=[],bedBin=group(bedCart),bedTagHits=[]
 const bedTop=zone(bedCart,'体位用品车',1.074,.157,.617,0,.866,.011)
 const wardBoxes=group(cushionStand)
+const cabinetSteel=mat(0x93a1a9,.34,.61),cabinetEdge=mat(0xc6d3da,.23,.72)
+for(let i=0;i<=3;i++){
+ const x=(i-1.5)*.608
+ box(wardBoxes,.028,2.141,.043,x,1.081,.297,cabinetSteel,.005)
+ if(i<3){
+  const dx=x+.304
+  box(wardBoxes,.598,.14,.568,dx,.087,.009,cabinetSteel,.006)
+  box(wardBoxes,.585,.108,.015,dx,.095,.302,brushed,.006)
+  box(wardBoxes,.112,.017,.022,dx,.111,.319,dvDark,.005)
+ }
+}
+for(let j=0;j<5;j++){
+ box(wardBoxes,1.89,.058,.031,0,.174+j*.49,.295,cabinetSteel,.006)
+ box(wardBoxes,1.89,.008,.014,0,.196+j*.49,.311,cabinetEdge,.003)
+}
+box(wardBoxes,1.906,.062,.64,0,2.17,0,cabinetEdge,.011)
 for(let x of [-.92,.92]){
- box(wardBoxes,.036,2.155,.598,x,1.08,0,brushed,.011)
+ box(wardBoxes,.036,2.155,.598,x,1.08,0,cabinetSteel,.011)
  for(let z of [-.249,.249])axial(wardBoxes,V(x,0,z),V(x,.168,z),.024,dvDark)
 }
-box(wardBoxes,1.823,1.973,.024,0,1.108,-.281,mat(0x718492,.52,.42))
-for(let j=0;j<5;j++)box(wardBoxes,1.86,.044,.612,0,.174+j*.49,0,brushed,.008)
+box(wardBoxes,1.823,1.973,.024,0,1.108,-.281,mat(0x566978,.41,.58))
+for(let j=0;j<5;j++)box(wardBoxes,1.86,.044,.612,0,.174+j*.49,0,cabinetSteel,.008)
 for(let x of [-.302,.302])box(wardBoxes,.026,1.963,.573,x,1.152,0,brushed,.007)
 for(let i=0;i<12;i++){
  let x=(i%3-1)*.607,y=1.67-Math.floor(i/3)*.49
@@ -213,8 +256,14 @@ for(let k=0;k<2;k++){
    const b=add(g,item.clone(),-.004,item.userData.size[1]+.002,-.007);b.rotation.y=.042
   }
   add(g,item,0,.003,.028);contact(g,0,.0015,.028,Math.min(.56,item.userData.size[0]*1.35+.04),Math.min(.55,item.userData.size[2]*1.35+.04),.6)
-  const lab=sign(g,.564,.086,0,-.035,.317,name,'#195262',95)
+  sign(g,.561,.067,0,-.034,.327,name,'#195262',68)
  })
+ for(let i=course[k].pose.length;i<cabinetFrames.length;i++){
+  const p=cabinetFrames[i].a.position,g=group(all,p.x,p.y,0)
+  box(g,.573,.428,.032,0,.217,.282,brushed,.007)
+  for(const x of [-.057,.057])box(g,.015,.016,.035,x,.358,.313,cabinetSteel,.004)
+  box(g,.146,.017,.014,0,.358,.334,cabinetEdge,.005)
+ }
  cabinetPacks.push(all);all.visible=k===0
 }
 const poseHit=zone(bodyRoot,'床侧操作',.93,.546,2.14,0,.186,0)

@@ -28,18 +28,16 @@ const transparentGreen=mat(0x81c0ad,.4,.14);transparentGreen.transparent=true;tr
 const collarPack=group(unfoldKit,0,.057,.028)
 for(let i=0;i<5;i++){const rim=ring21(collarPack,i*.003,.089+i*.004,.0029,i===4?transparentGreen:filmEdge);rim.scale.x=.76}
 const foldedClamp=model(unfoldKit,'ArmClip',.066,.03,-.072)
-const plasticSlide=model(unfoldKit,'Coupler',0,.059,.009)
 const helpersS3=[zone(prepPieces,'挂钩',.16,.14,.22,.012,.031,.006),...[-1,1].map(s=>zone(prepPieces,'折叠边',.177,.122,.267,s*.157,.051,0))]
 const packetExtras=group(prepPieces,.39,.011,.01)
-const kitExtras=['Coupler','Clamp','HangerSeal','ArmClip'].map((k,i)=>{
+const kitExtras=['Clamp','HangerSeal','ArmClip'].map((k,i)=>{
  const c=model(packetExtras,k,0,.012,-.212+.141*i)
- if(i===0||i===2)c.rotation.x=-PI/2
+ if(i===1)c.rotation.x=-PI/2
  const h=zone(packetExtras,k,.122,.094,.118,0,.041,-.212+.141*i);return {h,c}
 })
 for(let i=0;i<3;i++)model(prepPieces,'DrapeKit',-.431,.001+i*.033,-.045,PI/2,.63)
 const armLayers=film.controllers.map((c,i)=>{
  const hubs=group(c.rail);hubs.name='无菌转接件'
- const ad=model(hubs,'Coupler',0,.326,.052,0,1.23)
  const end=model(hubs,'Clamp',0,.006,.001,0,.93)
  const clip=model(hubs,'ArmClip',0,.214,-.065,0,1.18)
  const metal=model(c.shoulder,'HangerSeal',.002,0,.085,0,1.33)
@@ -58,11 +56,11 @@ const armLayers=film.controllers.map((c,i)=>{
  const band2=zone(c.rail,'软带',.189,.146,.154,0,.185,-.007)
  const rear=zone(c.rail,'臂夹',.142,.086,.16,0,.224,-.045)
  const fold=zone(c.rail,'大臂按钮',.16,.121,.149,0,.021,-.026)
- return {ad,end,clip,metal,pairs,hubs,tg:[top,band,slot,motor,seat,rear,band2,fold]}
+ return {end,clip,metal,pairs,hubs,tg:[top,band,slot,motor,seat,rear,band2,fold]}
 })
 const pillarHit=zone(film.root,'中心立柱磁吸盘',.392,.632,.29,0,1.35,-1.087)
 function filmHardware(i,t){
- const a=armLayers[i];a.hubs.visible=t>8;a.ad.visible=t>=9;a.end.visible=t>=10;a.clip.visible=t>=11;a.metal.visible=t>=8;a.pairs.visible=t>=6&&t<9
+ const a=armLayers[i];a.hubs.visible=t>8;a.end.visible=t>=10;a.clip.visible=t>=11;a.metal.visible=t>=8;a.pairs.visible=t>=6&&t<9
  for(let k=0;k<3;k++)film.controllers[i].ties[k].visible=t>=12
 }
 function cleanAux(){
@@ -76,14 +74,13 @@ function setFilmTable(u){
  foldedFilm.position.y=.005+.091*Math.sin(PI*clamp(u))
  unfoldKit.scale.set(.15+.85*clamp(u-1),1,.67+.33*clamp(u-1))
  foldedClamp.visible=u>=2.7;collarPack.visible=u>=4.1;collarPack.scale.setScalar(.39+.61*clamp(u-4))
- plasticSlide.visible=u>=2;plasticSlide.rotation.x=-PI/2+(1-clamp(u-3))*PI
- plasticSlide.position.y=.058+.056*Math.sin(PI*clamp(u-3))
+
 }
 function wrapProgress(i,u,gather=0){
  const fraction=u<5?0:u<6?(u-5)*.39:u<7?.39+(u-6)*.22:u<8?.61+(u-7)*.34:u<12?.95+(u-8)*.0125:1
  film.pose(i,fraction);filmHardware(i,u)
  const a=armLayers[i]
- for(const [k,obj] of [[7,a.metal],[8,a.ad],[9,a.end],[10,a.clip]]){
+ for(const [k,obj] of [[7,a.metal],[9,a.end],[10,a.clip]]){
   if(u>k&&u<k+1){
    a.hubs.visible=true;obj.visible=true
    if(obj.userData.mountZ==null)obj.userData.mountZ=obj.position.z
@@ -237,7 +234,7 @@ const filmStage={
   if(!S.watched){openVideo(0,true);return}
   if(v==='submit'){
    if(!readyGown()){say(!S.wrapped?'还有机械臂未套膜，先逐臂套好':'先盖蓝色无菌布，再提交',true);return}
-   addEvent('机械臂无菌防护',20,activeArms()+' 条机械臂逐臂套膜，整组蓝色无菌布覆盖正确')
+   voiceFeedback(true);addEvent('机械臂无菌防护',20,activeArms()+' 条机械臂逐臂套膜，整组蓝色无菌布覆盖正确')
    finishStage('已完成套膜与整组覆盖');return
   }
   if(v==='fit'&&!canFit(i)){

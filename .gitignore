@@ -1,5 +1,8 @@
 node_modules/
 __pycache__/
+service/private/
+service/site/
+*.sqlite3*
 outputs/
 dev/*
 !dev/models/

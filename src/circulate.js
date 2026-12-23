@@ -151,14 +151,14 @@ const cablesStage={
   if(v==='plug'&&S.held>=0){
    const a=S.held
    if(a!==i){
-    if(!S.penalties[a]){S.penalties[a]=true;addEvent(leads28[a]+'错接',0,'应接 '+sockets28[a][5],'miss')}
+    voiceFeedback(false);if(!S.penalties[a]){S.penalties[a]=true;addEvent(leads28[a]+'错接',0,'应接 '+sockets28[a][5],'miss')}
     say(leads28[a]+'插不进'+socketNames[i]+'，请改接'+sockets28[a][5],true);tone(230);return
    }
    wires[a].visible=true;const plug=wires[a]
    animate(505,k=>{plug.position.z=(1-k)*.135},()=>{
     plug.position.z=0;S.linked[a]=true;S.held=-1;S.lastCable=a;S.step++
     const n=S.penalties[a]?0:4
-    addEvent(leads28[a],n,sockets28[a][5]+(n?'':'，纠错后接入'))
+    voiceFeedback(true);addEvent(leads28[a],n,sockets28[a][5]+(n?'':'，纠错后接入'))
     tone();say((a===4?'镜头信号已接入，监视器亮起':leads28[a]+'已接入')+(n?'　+4 分':''))
     S.view=a===4?'monitor':'face'
     this.review()

@@ -51,7 +51,7 @@ function resetWard(n){
  if(typeof cabinetPacks!=="undefined")cabinetPacks.forEach((p,i)=>p.visible=i===Math.max(op,0))
  clearTargets();hideHeld();bg.visible=false;inspect.clear();supplyRoom.visible=n===0||n===1;filmRoom.visible=!supplyRoom.visible
  if(supplyRoom.visible)stockFor(op)
- film.root.visible=true;theatre.visible=true;patient.visible=true;procedureBed.visible=n!==5
+ film.root.visible=true;theatre.visible=true;patient.visible=true;procedureBed.visible=n===3||n===4||n<0;bedPatient.visible=!procedureBed.visible&&n!==5
  patient.position.set(-.063,0,-.178);patient.rotation.set(0,0,0)
  setProcedureBed(op===1);setPorts(0);basePosition(n);shroud(0);armSet('stow')
  connectors.forEach(c=>c.visible=false);slot4.forEach(s=>s.label.visible=false)
@@ -61,7 +61,8 @@ function resetWard(n){
  prepPieces.visible=false;coverTable.visible=n===2;toolRoom.visible=false
  equipment.visible=true;wires.forEach(w=>w.visible=false);screenLive.visible=false
  bedside.visible=n===5;bedCart.position.set(-1.075,0,-2.776);bedCart.rotation.y=0
- bedCart.visible=n!==2;patientTeam.visible=n===3||n===4
+ if(n!==5)bedCart.position.set(-1.21,0,-3.97)
+  bedCart.visible=n!==2;patientTeam.visible=n===3||n===4
  sterileAssist.position.set(n===3||n===4||n===8?1.435:-.131,0,-1.686)
  surgeon.position.set(-.86,0,.968);assistant.position.set(-.915,0,-.455)
  if(op===1&&(n===3||n===4||n===8)){surgeon.position.x=.96;assistant.position.x=.965;surgeon.rotation.y=-1.89;assistant.rotation.y=-1.22}
@@ -71,7 +72,7 @@ function resetWard(n){
  if(n===0&&!S?.done&&S?.cart?.some(Boolean))yieldWay(instructor,true)
  resetAccessories()
  if(n===5)sterileAssist.visible=false
- if(n===8)bedCart.position.set(-1.21,0,-2.815)
+ if(n===8)bedCart.position.set(-1.21,0,-3.97)
  bedTravel.p.copy(bedCart.position)
  shadowAt(0);invalidate()
 }
@@ -81,7 +82,7 @@ function titleScene(){
 }
 function roomView(){
  if(supplyRoom.visible)fly([-.66,1.72,3.087],[.31,1.08,-1.367],57)
- else fly([3.03,1.85,2.68],[-.537,1.04,-.27],60)
+ else fly([4.21,2.14,3.58],[-.41,1.04,-.29],64)
 }
 function viewLocal(p,eye,aim,fov=43,jump=false){fly(world(p,...eye),world(p,...aim),fov,jump)}
 function coverCam(i,fov=43){
