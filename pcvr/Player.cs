@@ -14,7 +14,7 @@ using System.Windows.Forms;
 using Microsoft.Win32;
 [assembly: AssemblyTitle("手术护理实训 · PICO 串流")]
 [assembly: AssemblyProduct("机器人手术护理实训 PC VR")]
-[assembly: AssemblyVersion("1.39.0.0")]
+[assembly: AssemblyVersion("1.40.0.0")]
 
 static class Player {
     const string Title = "机器人手术护理实训 · PICO 串流";

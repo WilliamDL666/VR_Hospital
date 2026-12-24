@@ -12,7 +12,24 @@ barrier(cc,1.06,.85);barrier(stool,.44,.44)
 const anesthesia=model(suite,'C12',.84,0,3.73,PI-.185,.91)
 anesthesia.name='麻醉工作站';barrier(anesthesia,1.27,.612)
 const gasRail=model(suite,'X12',.72,1.0,orSpace.z-.279,PI,.895)
-for(const x of [2.83,3.92]){const a=model(suite,'B12',x,0,-orSpace.z+.42);a.name='不锈钢推车';barrier(a,.766,.531)}
+// The working cart and both parked carts share the original polished steel frame.
+function steelTrolley(parent,x,z){
+ const cart=model(parent,'BedCart',x,0,z,0,.973)
+ // The polished sheet and the steel tray share a plane.
+ cart.traverse(o=>{
+  if(o.isMesh&&/铬钢/.test(o.material.name)){
+   o.material=o.material.clone()
+   Object.assign(o.material,{polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2})
+  }
+ })
+ return cart
+}
+for(const x of [2.83,3.92]){
+ const a=steelTrolley(suite,x,-orSpace.z+.42);a.name='不锈钢推车'
+ // B12 now contains only the original supplies, fitted to the two steel trays.
+ model(a,'B12').name='车上用品'
+ barrier(a,1.024,.544)
+}
 const steelBank=group(filmRoom,orSpace.x-.325,0,-.47);steelBank.rotation.y=-PI/2
 const sideTable=model(suite,'B11',orSpace.x-.46,0,1.75,-PI/2);barrier(sideTable,.78,.431)
 const binGroup=group(suite)
@@ -63,7 +80,7 @@ const cushionStand=group(filmRoom,-3.08,0,-orSpace.z+.38);cushionStand.name='体
 fixedSign(filmRoom,-3.08,2.372,-orSpace.z+.035,'体 位 用 品 柜',1.31,.168)
 const coverTable=steelTable(filmRoom,-1.67,-1.78,1.14,.752,.959)
 coverTable.name='无菌套准备台'
-const bedCart=model(filmRoom,'BedCart',-1.075,0,-2.776,0,.973);bedCart.name='体位用品推车'
+const bedCart=steelTrolley(filmRoom,-1.075,-2.776);bedCart.name='体位用品推车'
 const coveredTable=group(coverTable,0,.965,0)
 const monitorDoc=group(suite,3.375,0,-orSpace.z+.06)
 fixedSign(monitorDoc,0,1.426,0,'不 锈 钢 推 车',.89,.124)
