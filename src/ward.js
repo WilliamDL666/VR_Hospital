@@ -64,8 +64,6 @@ fixedSign(filmRoom,-3.08,2.372,-orSpace.z+.035,'体 位 用 品 柜',1.31,.168)
 const coverTable=steelTable(filmRoom,-1.67,-1.78,1.14,.752,.959)
 coverTable.name='无菌套准备台'
 const bedCart=model(filmRoom,'BedCart',-1.075,0,-2.776,0,.973);bedCart.name='体位用品推车'
-// Two steel finishes share the deck plane in this model. The polished sheet wins the depth test.
-bedCart.traverse(o=>{if(o.isMesh&&/铬钢/.test(o.material.name)){o.material=o.material.clone();Object.assign(o.material,{polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2})}})
 const coveredTable=group(coverTable,0,.965,0)
 const monitorDoc=group(suite,3.375,0,-orSpace.z+.06)
 fixedSign(monitorDoc,0,1.426,0,'不 锈 钢 推 车',.89,.124)

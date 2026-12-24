@@ -46,6 +46,12 @@ def portals(name,poly):
 
 def classify(name,tex,tri):
     x,y,z,_,_,_,u,v,rgb,_=tri[0]
+    if name=='lockers':
+        # Both changing rooms reuse this section. Remove just the mirror bench and its footprint.
+        if all(-.94 < p[0] < .38 and -.004 < p[1] < .396 and 2.79 < p[2] < 3.19 for p in tri):
+            return None
+        if tex==2 and all(-1.21 < p[0] < .65 and 0 < p[1] < .016 and 2.53 < p[2] < 3.53 for p in tri):
+            return None
     if name=='lockers' and all(abs(p[0])<.75 and p[2]<-.91 for p in tri):
         return None
     if name=='entry' and tex==1 and z>1 and y>.75:
