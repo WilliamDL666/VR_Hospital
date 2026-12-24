@@ -267,7 +267,7 @@ function tick(t,frame){
  if(paintFrames>0||isXR()){
   if(paintFrames>0)paintFrames--
   if(distanceList.size){scene.updateMatrixWorld();distanceDetail()}
-  renderer.render(scene,camera)
+  renderHospital()
   if(frame&&isXR())window.pcvrPlayer?.frame?.(frame.session,renderer.xr.getCamera().cameras.length)
   layoutPins()
  }

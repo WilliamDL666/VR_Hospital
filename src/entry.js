@@ -296,9 +296,9 @@ function initEntryHands(){
   const arm=group(intakePalm),mesh=model(arm,'PlayerGlove')
   mesh.scale.x=-s
   longSleeve(mesh)
-  const {skin,pose}=gloveSkin(mesh)
-  skin.material.color.setHex(0xe7b696);skin.material.map=null;skin.material.roughness=.76
-  mesh.traverse(o=>{o.castShadow=o.receiveShadow=false;if(o.name==='Sleeve')o.material=mat(0xe4ebed,.8)})
+  const {skin,pose,bare}=gloveSkin(mesh)
+  bare(true)
+  mesh.traverse(o=>{o.castShadow=o.receiveShadow=false})
   return {arm,skin,pose,s}
  })
 }
@@ -324,10 +324,10 @@ function poseIntake(dt=0){
  if(Math.abs(intakeGrip-target)>.002)invalidate(1)
  const g=intakeGrip
  for(const {arm,skin,pose,s} of entryHands){
-  arm.position.set(s*mix(.233,shoes?.197:.225,g)*k,(mix(-.252,-.211,g)+.129*entryPose)*k,mix(-.374,-.455,g))
+  arm.position.set(s*mix(.228,shoes?.197:.225,g)*k,(mix(-.225+.007*s,-.211,g)+.129*entryPose)*k,mix(-.374,-.455,g))
   arm.scale.setScalar(.87*k)
-  arm.rotation.set(mix(-.402,-.347,g),s*mix(.432,.636,g)+PI,s*mix(.714,1.235,g),'YXZ')
-  morph(skin,'Grip',mix(.19,.13,g));morph(skin,'Relax',.52*(1-g));morph(skin,'Point',0);morph(skin,'Carry',.38*g)
+  arm.rotation.set(mix(-.682-.043*s,-.347,g),s*mix(.432,.636,g)+PI,s*mix(-.403-.063*s,1.235,g),'YXZ')
+  morph(skin,'Grip',mix(.102,.13,g));morph(skin,'Relax',(.557-.05*s)*(1-g));morph(skin,'Point',0);morph(skin,'Carry',.38*g)
   pose.thumb.value=mix(.09,.79,g)
  }
 }

@@ -22,6 +22,7 @@ const binLabel=binGroup.children.slice(-2);binLabel.forEach(x=>x.visible=false)
 const orSign=group(binGroup,2.91,1.12,orSpace.z-.068);orSign.rotation.y=PI;fixedSign(orSign,0,0,0,'污 物 回 收',.84,.152)
 for(let [x,z,w,l] of [[-4.47,2.91,1.64,1.79],[-2.04,2.56,1.42,1.24],[-3.63,3.147,.89,.89],[.84,3.73,2.35,1.36],[steelBank.position.x,-.47,1.04,3.95],[3.375,-4.65,2.73,1.1]])contact(suite,x,.002,z,w,l,.69)
 const underRobot=contact(film.root,0,.004,-1.295,1.6,1.98,.85)
+contact(filmRoom,bedCenter.x,.002,bedCenter.z,1.34,1.88,.63)
 const sterileAssist=group(suite,-.131,0,-1.686)
 model(sterileAssist,'B11',.112,0,-.046,PI)
 const patientTeam=group(filmRoom);patientTeam.name='床侧协作'
@@ -32,6 +33,7 @@ instructor.name='带教护士 · 物品读签'
 barrier(instructor,.524,.495)
 const coachZone=zone(instructor,'带教护士',.462,1.52,.38,0,.86,.053)
 const poleStools=[-3.36,-2.48,4.15].map(z=>component(suite,'orStool','升降椅',-orSpace.x+.42,0,z))
+const surgeryLens=flat(new T.Color(7.1,8.5,9.6))
 for(const [j,dist] of [[-1,1.393],[1,1.29]]){
  const armature=group(suite,0,0,.51)
  const lt=group(armature,j*dist,2.42,.12);lt.name='手术无影灯'
@@ -46,7 +48,7 @@ for(const [j,dist] of [[-1,1.393],[1,1.29]]){
  for(let a=1;a<=3;a++)for(let i=0;i<a*8;i++){
   let k=i*PI/4/a,x=a*.079*Math.cos(k),z=a*.079*Math.sin(k)
   axial(lt,V(x,-.031,z),V(x,-.023,z),.03,inox,.032,16)
-  axial(lt,V(x,-.034,z),V(x,-.031,z),.023,flat(0xf7feff),.025,18)
+  axial(lt,V(x,-.034,z),V(x,-.031,z),.023,surgeryLens,.025,18)
  }
  cap(lt,-.158,.16,.021,chrome);cap(lt,-.168,.024,.027,dvWhite)
  for(let s of [-1,1])pipe(lt,[V(.253*s,.033,-.071),V(.334*s,.031,-.127),V(.352*s,.028,0),V(.334*s,.031,.127),V(.253*s,.033,.071)],.011,dvWhite)
@@ -92,5 +94,5 @@ function batchSolid(parent){
  }
 }
 batchSolid(supplyRoom.children[0]);batchSolid(filmRoom.children[0])
-for(let lt of suite.children.filter(c=>c.children.some(o=>o.name==='手术无影灯')))batchSolid(lt)
+for(let lt of suite.children.filter(c=>c.children.some(o=>o.name==='手术无影灯'))){lt.traverse(o=>o.castShadow=false);batchSolid(lt)}
 

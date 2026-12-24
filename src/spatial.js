@@ -59,8 +59,7 @@ const brushed=chrome.clone();brushed.bumpMap=maps.map003;brushed.bumpScale=.0001
 const softShield=mat(0xecebe7,.43,.025)
 const throwMat=mat(0x254451,.51,.12)
 cloth.bumpMap=maps.map016;cloth.bumpScale=.00023;cloth.color.setHex(0x297b86)
-renderer.toneMappingExposure=.978;scene.environmentIntensity=.515;key.intensity=1.48;key.shadow.radius=3;key.shadow.normalBias=.001
-camera.near=.0025;camera.updateProjectionMatrix()
+// Keep enough depth precision for fine labels and thin wall fittings.
 const gridTex=tex(1024,768,(c,w,h)=>{let g=c.createRadialGradient(440,368,25,458,365,560);g.addColorStop(0,'#43606a');g.addColorStop(1,'#142f3b');c.fillStyle=g;c.fillRect(0,0,w,h);c.fillStyle='#cce5fa25';for(let x=0;x<w;x+=28)for(let y=0;y<h;y+=28)c.fillRect(x,y,1.2,1.2)})
 add(bg,new T.Mesh(new T.PlaneGeometry(10,7.5),new T.MeshBasicMaterial({map:gridTex,toneMapped:false})),0,1.33,-.54)
 box(bg,30,25,.05,0,0,-.6,flat(0x123445))
@@ -84,9 +83,9 @@ function makeShell(parent,w,d,ward,plain=false){
   // Two rotated samples hide the tile; chips stay a fine tonal grain instead of coloured confetti.
   float g1=dot(texture2D(map,vMapUv).rgb,vec3(.3,.59,.11)),g2=dot(texture2D(map,mat2(.8,-.6,.6,.8)*vMapUv*1.73+.37).rgb,vec3(.3,.59,.11));
   float grain=clamp((g1-.2)*1.15,-.1,.16)+clamp((g2-.2)*.8,-.08,.1);
-  diffuseColor.rgb=vec3(.29,.415,.51)*(1.+grain*1.2);`)}
+  diffuseColor.rgb=vec3(.209,.322,.387)*(1.+grain*1.48);`)}
  box(shell,w+.14,.056,d+.16,0,-.028,0,floorM).name='一体式浅蓝斑点地胶'
- const ceiling=mat(0xe4e6e4,.79,0);ceiling.emissive.setHex(0xc0d1cf);ceiling.emissiveIntensity=.32
+ const ceiling=mat(0xe4e6e4,.79,0);ceiling.emissive.setHex(0xc0d1cf);ceiling.emissiveIntensity=.16
  const wall=mat(ward?0xdde5e2:0xe0e5e3,.86,0);wall.map=wallFinish
  const finish=mat(0x618793,.47,.05),seal=mat(0x526973,.37,.15)
  for(let i=0;i<4;i++){
@@ -128,7 +127,7 @@ function makeShell(parent,w,d,ward,plain=false){
  const thin=mat(0xaebabc,.68,.12)
  for(let i=-Math.floor(w/2.28);i<=w/2.28;i++)box(slats,.006,.005,d,i*1.14,3.184,0,thin)
  for(let i=-Math.floor(d/2.19);i<=d/2.19;i++)box(slats,w,.005,.006,0,3.183,i*1.095,thin)
- const diffuser=flat(0xffffff)
+ const diffuser=flat(new T.Color(3.5,4.12,4.6))
  for(let i of [-1,1])for(let j of [-1,1])for(let k of (ward?[0,1,2,3]:[0,1])){
   const x=i*[1.71,2.849,3.99,1.71][k],z=j*[1.643,.548,2.738,3.832][k]
   box(slats,.923,.034,.642,x,3.17,z,brushed,.009)

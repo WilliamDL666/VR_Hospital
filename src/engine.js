@@ -149,16 +149,22 @@ const shadowMap=tex(256,256,(c,w,h)=>{let g=c.createRadialGradient(128,128,9,128
 function contact(p,x,y,z,w,h,a=.46){let o=add(p,new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map:shadowMap,transparent:true,opacity:a,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2})),x,y,z);o.rotation.x=-Math.PI/2;return o}
 const studio=new T.Scene()
 const flat=c=>new T.MeshBasicMaterial({color:c,side:T.DoubleSide})
-box(studio,13,9,13,0,0,0,flat(0xa6b9c3))
-box(studio,12,.1,12,0,-3,0,flat(0x59656d))
-for(let s of [-1,1]){box(studio,.2,2.6,11,s*4,.25,0,flat(0x253342));box(studio,8,1.1,.14,0,1.35,s*4,flat(new T.Color(2.9,3.1,3.2)));for(let j=-2;j<=2;j++)box(studio,.2,5,.52,s*3.78,1,j*1.9,flat(new T.Color(2.7,2.8,2.9)))}
-for(let j=-1;j<=1;j++)box(studio,.75,.1,9,j*2.1,3.2,0,flat(new T.Color(4.8,5.1,5.5)))
-const pm=new T.PMREMGenerator(renderer);scene.environment=pm.fromScene(studio,.035,.01,30).texture;pm.dispose();scene.environmentIntensity=.54;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.06;
-scene.add(new T.HemisphereLight(0xf0f7ff,0xadaaa3,.73))
+// Metered reflection environment. Narrow edge strips describe brushed steel, the
+// bright ceiling and darker floor keep white polymers and metal visually distinct.
+box(studio,13,9,13,0,0,0,flat(0x82909e))
+box(studio,12,.1,12,0,-3,0,flat(0x414850))
+for(const s of [-1,1]){
+ box(studio,.2,5.4,11,s*4,.25,0,flat(0x18222e))
+ box(studio,11,3,.1,0,-.86,s*4,flat(0x303c43))
+ box(studio,7,.69,.14,0,1.39,s*3.89,flat(new T.Color(3.1,3.7,4.1)))
+ for(const j of [-2,0,1])box(studio,.2,3.9,j===0?.89:.22,s*3.78,.65,j*1.85,flat(new T.Color(4.8,5.3,5.9)))
+}
+for(const z of [-1.7,1.7])for(const x of [-2.05,0,2.05])box(studio,1.43,.1,1.19,x,3.1,z,flat(new T.Color(8,8.27,8.51)))
+const pm=new T.PMREMGenerator(renderer);scene.environment=pm.fromScene(studio,.035,.01,30).texture;pm.dispose();renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=.971;
+const bounce=add(scene,new T.HemisphereLight(0xe0f1ff,0x96a5ba,.51))
 const key=add(scene,new T.DirectionalLight(0xfff9ef,1.41),-2.1,6,2.4)
 scene.add(key.target);key.castShadow=true;Object.assign(key.shadow.camera,{near:.12,far:15,left:-5.1,right:5.1,top:4.3,bottom:-4.3});key.shadow.camera.updateProjectionMatrix();key.shadow.mapSize.set(2048,2048);key.shadow.bias=-.00013;key.shadow.normalBias=.0018;key.shadow.radius=2;
 const fill=add(scene,new T.DirectionalLight(0xd6eaff,.38),2.2,2,-4)
-function shadowAt(x){key.position.set(x-1.9,6.2,2.5);key.target.position.set(x,.22,-.6);renderer.shadowMap.needsUpdate=true}
 const wallFinish=tex(1024,384,(c,w,h)=>{
   const g=c.createLinearGradient(0,0,0,h)
   for(let [k,v] of [[0,226],[.05,238],[.2,243],[.6,244],[.9,238],[1,222]])g.addColorStop(k,'rgb('+[v,v,Math.min(255,v+1)]+')')

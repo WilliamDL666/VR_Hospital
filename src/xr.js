@@ -209,6 +209,7 @@ const xrRest=new T.Quaternion().setFromEuler(new T.Euler(-.22,PI,0,'YXZ')),xrGP=
 const xrRodGrip=new T.Quaternion().setFromEuler(new T.Euler(PI,0,0))
 function xrUpdateGlove(h,dt){
  xrGloveFor(h,h.source?.handedness==='left')
+ h.fit.bare(screen==='changing')
  const entryHeld=screen==='changing'&&intakeGoods&&intakeAnchor.parent===h.hand
  const left=h.gloveLeft,holding=hand.visible&&hand.parent===h.hand||!!entryHeld,size=.86,skin=h.fit.skin
  const pull=h.source?.gamepad?.buttons?.[0]?.value||0,squeeze=h.source?.gamepad?.buttons?.[1]?.value||(h.grab?1:0)

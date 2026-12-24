@@ -4,7 +4,15 @@
 
 独立的 Three.js / WebXR 协作分支。请在这个版本上优化，不与旧 Unity 主干直接合并。两种术式各含洗手护士 5 关、巡回护士 4 关。
 
-## R36 · PICO 电脑串流
+## R37 · 电影光影版
+
+[光照与成像](src/cinema.js)使用无影灯和顶灯照亮工作区，独立控制器械台、体位柜和视觉车的亮度。Web 和 PICO 共用灯光、反射环境、道具软阴影与材质。网页端在支持浮点帧缓冲的设备上增加接触阴影、地面反射和辉光。PICO 直连及浏览器 WebXR 直接绘制双眼，保留眼位相关的地胶反光和透明套高光。交互、计分和考试顺序沿用 R36。
+
+第一人称手部在入区时显示皮肤和短指甲，训练时使用医用手套。网页和 VR 共用手型。患者使用轻量化的 `CaseBody.glb`，体位和铺巾可见范围由 `src/positioning.js` 控制。医生与护士站立时双臂下垂，保留协作、查看与退让动作。运行 `node qa/poses.cjs` 可复核拿取和患者体位，`node qa/assetcheck.cjs staff hands` 可单独查看模型。
+
+开发版运行 `node qa/light.cjs r37` 可按固定机位拍摄，截图与计时数据写入 `qa/captures/r37`。桌面端测试使用 `node qa/e2e.cjs`。手柄测试依次运行 `node qa/xr.cjs`、`node qa/xr-hands.cjs`、`node qa/xr-grab.cjs`。模拟测试无法测出串流时延和佩戴时的亮度。
+
+## PICO 电脑串流
 
 头显面板顶部可以降低、校准和升高视点。初始视高 1.40 米，每次增减 5 厘米。坐姿和站姿切换时按一次校准。视高只改变头显和手柄共有的原点，不改变模型比例。
 
@@ -12,7 +20,7 @@
 
 启动 `PICO直连版/手术护理实训-PICO直连版.exe`，保留旁边的 Runtime 目录。电脑用 PICO 互联连接头显，从头显启动 SteamVR，点「进入 VR」。详见[使用说明](pcvr/开始前请读.txt)。
 
-R36 在本机 WebView2 中执行同一套 Three.js 关卡。原生程序从 OpenVR 读取两眼视图及控制器位姿，经共享缓冲区把画面交给 D3D11，直接向 SteamVR 提交左右眼纹理。网页版本继续走 WebXR。未配置成绩服务时，个人成绩保存在本机直连版的独立存储区。
+R37 在本机 WebView2 中执行同一套 Three.js 关卡。原生程序从 OpenVR 读取两眼视图及控制器位姿，经共享缓冲区把画面交给 D3D11，直接向 SteamVR 提交左右眼纹理。网页版本继续走 WebXR。未配置成绩服务时，个人成绩保存在本机直连版的独立存储区。
 
 在 Windows x64 上准备好原始资源、三段授权视频、Visual Studio 2022 C++、Windows SDK、WebView2 运行时和 SteamVR。依次执行 `python build.py release`、`python share.py`、`python site.py`、`python pcvr/build.py`、`python pcvr/native_build.py`。最后一步使用 OpenVR SDK 和 WebView2 SDK，可通过 STEAMVR_PATH 指定 SteamVR 根目录。输出在 `outputs/PICO直连版`。只发内部教学包时要连同 Runtime 一起分发。
 

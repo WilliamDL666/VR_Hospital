@@ -74,7 +74,7 @@ function resetWard(n){
  if(n===5)sterileAssist.visible=false
  if(n===8)bedCart.position.set(-1.21,0,-3.97)
  bedTravel.p.copy(bedCart.position)
- shadowAt(0);invalidate()
+ renderer.shadowMap.needsUpdate=true;invalidate()
 }
 function titleScene(){
  resetWard(-1);placeCart('prostate');armSet('ready');patientTeam.visible=false;sterileAssist.visible=false

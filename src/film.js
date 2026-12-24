@@ -159,7 +159,7 @@ const gownPanel=(()=>{
 })()
 const drapeTarget=zone(gownGroup,'蓝色无菌布',1.014,.753,.447,0,1.301,.834)
 const together=zone(film.root,'合拢的前端滑座',.911,.64,.476,.014,1.31,.772)
-const clearSkin=mat(0xd5f6fb,.21,.07);clearSkin.side=T.DoubleSide;clearSkin.transparent=true;clearSkin.opacity=.5;clearSkin.depthWrite=false
+const clearSkin=mat(0xd5f6fb,.285,.045);clearSkin.side=T.DoubleSide;clearSkin.transparent=true;clearSkin.opacity=.414;clearSkin.depthWrite=false
 const collarPull=film.controllers.map((c,i)=>{
  const g=group(c.rail,0,0,-.022)
  for(let j=0;j<6;j++){

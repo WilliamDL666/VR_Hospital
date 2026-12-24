@@ -19,7 +19,8 @@ function rig7(proto){
       varying vec3 N,E;
       varying vec2 U;
       void main(){
-        vec3 n=normalize(N),v=normalize(E),r=reflect(-v,n);
+        vec3 n=normalize(N),v=normalize(E);
+        vec3 r=(vec4(reflect(-v,n),0.) * viewMatrix).xyz;
         float f=pow(1.-max(0.,dot(n,v)),2.3);
         float w=pow(max(0.,1.-abs(dot(r,vec3(.946,.321,.0))+.34)),26.);
         float b=pow(max(0.,1.-abs(dot(r,vec3(-.146,.989,.0))-.60)),16.);
@@ -29,9 +30,9 @@ function rig7(proto){
         float weld=1.-smoothstep(.0007,.0025,min(abs(U.x-.112),abs(U.x-.405)));
         float hem=1.-smoothstep(.012,.017,U.y);
         float gather=.5+.5*sin(320.*U.y+7.*cos(31.*U.x+U.y*48.));
-        vec3 color=mix(vec3(.38,.42,.48),vec3(.72,.78,.80),.5+.5*n.y);
+        vec3 color=mix(vec3(.21,.26,.31),vec3(.61,.72,.78),.5+.5*(vec4(n,0.) * viewMatrix).y);
         color=mix(color,vec3(.91,.98,1.),min(1.,.97*lamp+.64*f+.33*weld+edge));
-        float opacity=.065+.31*f+lamp*.69+.16*weld+hem*(.15+.32*gather)+edge*.3;
+        float opacity=.058+.20*f+lamp*.52+.14*weld+hem*(.15+.28*gather)+edge*.28;
         // Three small registration chevrons printed onto the moving film.
         vec2 p=vec2((U.x-.25)*1.25,U.y);
         float yy=mod(p.y-.14,.032);

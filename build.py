@@ -34,7 +34,7 @@ def main():
   blocks.append(dev/'detail.js')
  voices=dev/'speech.js'
  if voices.is_file():blocks.append(voices)
- script='\n'.join(txt(src/(key+'.js')) for key in ('shelves','engine','spatial','crew','platform','ward','instruments','openings','videoCart','models','state','supply','video','identify','film','assembly','cooperate','positioning','circulate','drive','movement','results','entry','gameui','interaction','xr','detail','grip','launch') if (src/(key+'.js')).exists())
+ script='\n'.join(txt(src/(key+'.js')) for key in ('shelves','engine','spatial','crew','platform','ward','instruments','openings','videoCart','models','state','supply','video','identify','film','assembly','cooperate','positioning','circulate','drive','movement','results','entry','gameui','interaction','xr','detail','grip','cinema','launch') if (src/(key+'.js')).exists())
  if release:
   script=script.split('if(qaMode)window.qa=')[0].replace("const qaMode=location.hash==='#qa'","const qaMode=false")
  runtime=txt(src/'runtime.html').replace("const lib=asset", "const bank=window.packed; const lib=asset")

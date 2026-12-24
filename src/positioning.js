@@ -41,44 +41,130 @@ function bagMesh(parent,segments,m,gather=1,name='织物'){
  const obj=add(parent,new T.Mesh(g,m));obj.castShadow=obj.receiveShadow=true;obj.name=name;return obj
 }
 const bodyRoot=group(bedside,bedCenter.x,.863,bedCenter.z),torso=group(bodyRoot,0,.118,0)
-const manikin=bagMesh(torso,[[-.219,0,0,.068,.053],[-.171,0,-.003,.173,.108],[-.079,0,0,.19,.126],[.128,0,0,.16,.119],[.376,0,.002,.189,.137],[.52,0,0,.213,.123],[.58,0,.003,.205,.115],[.665,0,0,.086,.073],[.699,0,0,.039,.04]],linen,1.07,'模拟人 · 防护衣')
+// The FBX is a single, dressed A-pose scan. Bind it to the existing six
+// positioning controls in mattress space. The scoring volumes stay independent.
 const bodyHead=group(torso,0,0,.675)
-const faceModel=model(bodyHead,'Head',0,-.012,-.006);faceModel.rotation.set(-PI/2,PI,0,'YXZ')
-const neckBand=soft(torso,0,0,.667,.081,.066,.073,linen)
-const maskP=group(bodyHead,0,.085,.065)
-const maskGlass=mat(0xb3dee1,.25,.13);maskGlass.transparent=true;maskGlass.opacity=.63
-soft(maskP,0,.021,0,.057,.036,.065,maskGlass)
+const pulseArm=[-1,1].map(s=>group(torso,s*.217,.008,.54))
+const legPair=[-1,1].map(s=>group(bodyRoot,.094*s,.122,-.116))
+const sourcePatient=stockModels.CaseBody.getObjectByProperty('isMesh',true)
+function bindPatient(){
+ const g=sourcePatient.geometry.clone(),position=g.attributes.position
+ const src=sourcePatient.geometry.attributes.position,originalNormals=sourcePatient.geometry.attributes.normal
+ const material=sourcePatient.material.clone()
+ material.roughness=.81;material.metalness=0
+ const mask=new Float32Array(src.count)
+ const joints=[torso,bodyHead,...pulseArm,...legPair]
+ const weights=new Float32Array(src.count),bone=new Uint8Array(src.count)
+ const up=T.MathUtils.smoothstep
+ for(let i=0;i<src.count;i++){
+  const x=-src.getX(i),a=Math.abs(x),s=x<0?-1:1,y=src.getY(i),z=src.getZ(i)
+  // Fit sleeve axes to the bed before binding. Taper rather than squash the
+  // deltoid and underarm. Keep UVs continuous through shoulder and hip flexion.
+  const l=.864*(a-.119)-.504*(y-.906)
+  const r=.504*(a-.119)+.864*(y-.906)
+  const sleeve=up(a,.105,.174)*up(y,.65,.716)*up(l,-.054,.048)
+  const head=up(y,.954,1.026),leg=(1-up(y,.461,.582))*up(a,0,.018)
+  let px=mix(x*1.492,s*(.229+.055*l+1.21*r),sleeve)
+  let py=Math.max(.006,.125+z*1.436+.027*head-sleeve*(.029+.152*up(a,.222,.50)))
+  let pz=mix(y*1.568-.938,.496-l*1.52,sleeve)
+  position.setXYZ(i,px,py,pz)
+  if(sleeve){bone[i]=s<0?2:3;weights[i]=sleeve*up(l,-.045,.08)}
+  else if(head){bone[i]=1;weights[i]=head}
+  else if(leg){bone[i]=s<0?4:5;weights[i]=leg}
+  mask[i]=(1-up(y,.937,1.001))*up(y,.026,.067)*(1-up(a,.329,.368))
+ }
+ g.computeBoundingSphere()
+ const fitted=position.array.slice(),normals=g.attributes.normal
+ // Average normals across the FBX's duplicated UV seams at the fitted pose.
+ const restN=new Float32Array(src.count*3),vec=V()
+ for(let i=0;i<src.count;i++){
+  const s=src.getX(i)>0?-1:1,arm=bone[i]===2||bone[i]===3
+  vec.set(-originalNormals.getX(i),originalNormals.getZ(i),originalNormals.getY(i))
+  if(arm)vec.applyAxisAngle(V(0,1,0),s*1.042*weights[i])
+  vec.toArray(restN,i*3)
+ }
+ const mesh=add(bodyRoot,new T.Mesh(g,material));mesh.name='患者 · 病号服'
+ mesh.castShadow=mesh.receiveShadow=true
+ bodyRoot.updateWorldMatrix(true,true)
+ const inv=new T.Matrix4().copy(bodyRoot.matrixWorld).invert()
+ const bind=joints.map(b=>new T.Matrix4().multiplyMatrices(inv,b.matrixWorld).invert())
+ const mats=joints.map(()=>new T.Matrix4()),rots=joints.map(()=>new T.Matrix3())
+ const v=V(),other=V()
+ let cache=''
+ function update(){
+  bodyRoot.updateWorldMatrix(true,true)
+  inv.copy(bodyRoot.matrixWorld).invert()
+  joints.forEach((b,j)=>{
+   mats[j].multiplyMatrices(inv,b.matrixWorld).multiply(bind[j])
+   rots[j].setFromMatrix4(mats[j])
+  })
+  const stamp=mats.map(m=>m.elements.join()).join()
+  if(stamp===cache)return
+  cache=stamp
+  for(let i=0;i<src.count;i++){
+   const j=bone[i],w=weights[i]
+   v.fromArray(fitted,i*3)
+   if(j)other.copy(v).applyMatrix4(mats[j])
+   v.applyMatrix4(mats[0])
+   if(j)v.lerp(other,w)
+   position.setXYZ(i,v.x,v.y,v.z)
+   v.fromArray(restN,i*3)
+   if(j)other.copy(v).applyMatrix3(rots[j])
+   v.applyMatrix3(rots[0])
+   if(j)v.lerp(other,w).normalize()
+   normals.setXYZ(i,v.x,v.y,v.z)
+  }
+  position.needsUpdate=normals.needsUpdate=true;g.computeBoundingSphere()
+ }
+ update()
+ const still=g.clone()
+ const dressed=material.clone();dressed.vertexColors=true
+ const colors=new Float32Array(src.count*3)
+ for(let i=0;i<src.count;i++){
+  const w=mask[i]
+  colors[3*i]=1-.68*w;colors[3*i+1]=1-.34*w;colors[3*i+2]=1-.23*w
+ }
+ g.setAttribute('color',new T.BufferAttribute(colors,3))
+ return {mesh,still,material,dressed,update}
+}
+const patientRig=bindPatient(),manikin=patientRig.mesh
+const maskP=group(bodyHead,0,.126,.034)
+const maskGlass=mat(0xb3dee1,.25,.13);maskGlass.transparent=true;maskGlass.opacity=.55
+soft(maskP,0,.021,0,.056,.038,.061,maskGlass)
 axial(maskP,V(0,.043,0),V(0,.08,.027),.018,mat(0x84b9b5),.014)
 pipe(maskP,[V(0,.07,.023),V(.046,.093,.104),V(.207,.033,.217),V(.26,-.101,.344)],.012,mat(0xd1ece6,.44))
-const pulseArm=[],legPair=[]
-for(let s of [-1,1]){
- const a=group(torso,.217*s,.008,.54)
- bagMesh(a,[[-.669,.017*s,.015,.022,.019],[-.592,.01*s,.004,.046,.04],[-.41,.002*s,.004,.051,.046],[-.297,.008*s,0,.054,.051],[-.192,.013*s,.01,.063,.06],[-.069,.012*s,0,.067,.074],[.009,0,.008,.072,.07],[.063,-.023*s,.007,.027,.024]],linen,.74,'长袖')
- soft(a,s*.013,.013,-.636,.044,.033,.079,sheetWhite)
- pulseArm.push(a)
- const h=group(bodyRoot,.094*s,.122,-.116)
- bagMesh(h,[[-.839,0,-.005,.04,.043],[-.739,.004*s,-.018,.046,.052],[-.591,0,-.013,.06,.069],[-.481,0,.018,.066,.076],[-.383,.002*s,.028,.069,.075],[-.216,0,.005,.08,.086],[-.091,0,.013,.092,.102],[.037,0,0,.091,.103],[.116,0,.016,.058,.071]],surgicalBlue,1,'包裹下肢')
- soft(h,0,.049,-.838,.056,.115,.077,sheetWhite).rotation.x=-.23
- legPair.push(h)
-}
-// Independent, fully clothed patient for pre-draping and cart positioning. Do not inherit a prior C01 pose.
+// Share the rest pose in non-positioning scenes. Under the drape only draw
+// the head and feet, keeping the assessed window and all ports intact.
 const bedPatient=group(filmRoom,bedCenter.x,.863,bedCenter.z)
-bedPatient.name='术前模拟患者 · 头足可见'
-bedPatient.add(torso.clone(),...legPair.map(o=>o.clone()))
-for(const [x,z,w,d] of [[0,.27,.685,1.21],[0,-.524,.43,.97]])contact(bedPatient,x,.003,z,w,d,.59)
-box(bedPatient,.352,.057,.346,0,.024,.798,linen,.026)
-// Leave the head and both covered feet beyond the edges of the fenestrated sheet.
 const drapeEnds=group(procedureBed,0,.863,.45)
-const neckEnd=group(drapeEnds,0,.118,0)
-neckEnd.add(bodyHead.clone(),neckBand.clone())
-box(drapeEnds,.352,.057,.346,0,.024,.798,linen,.026)
-for(const leg of legPair){
- const stocking=leg.clone()
- stocking.scale.set(1,.82,.36);stocking.position.z=-.662;stocking.position.y=.084
- drapeEnds.add(stocking)
+function fixedPatient(parent,covered){
+ const g=covered?patientRig.still.clone():patientRig.still
+ if(covered){
+  const src=g.index.array,idx=[],v=g.attributes.position
+  for(let i=0;i<v.count;i++){
+   const h=v.getZ(i)
+   // Tuck the shirt under the fenestrated sheet and the head into the pad.
+   if(h>.28){
+    const tuck=1-T.MathUtils.smoothstep(h,.526,.666)
+    v.setY(i,Math.min(v.getY(i),mix(.36,.112,tuck)))
+   }
+  }
+  for(let i=0;i<src.length;i+=3){
+   const z=v.getZ(src[i])
+   if(z>.491||z<-.675)idx.push(src[i],src[i+1],src[i+2])
+  }
+  g.setIndex(idx)
+ }
+ const m=add(parent,new T.Mesh(g,patientRig.material))
+ m.name=covered?'患者 · 铺巾后':'患者 · 平卧'
+ m.castShadow=m.receiveShadow=true
+ add(parent,maskP.clone(),0,.244,.709)
+ box(parent,.352,.057,.346,0,.024,.798,linen,.026)
 }
+fixedPatient(bedPatient,false);fixedPatient(drapeEnds,true)
+for(const [x,z,w,d] of [[0,.27,.685,1.21],[0,-.524,.43,.97]])contact(bedPatient,x,.003,z,w,d,.59)
 box(drapeEnds,.384,.05,.082,0,.041,-.834,linen,.018)
-// Drape over the moving surface of the gown. The border remains free to hang off the shoulders.
+
 const thermalLayer=group(bodyRoot),sheetCols=57,sheetRows=73
 const sheetGrid=new T.PlaneGeometry(1,1,sheetCols-1,sheetRows-1),quiltMat=woven(0xd1e4e6,.00034)
 quiltMat.vertexColors=true
@@ -208,6 +294,7 @@ function patientPose(split=0,turn=0,arm=0,high=0){
   const end=i?V(-.021*turn,-.053*turn,-.665):V(-.13*turn-arm*.502,.064*arm,-.665+arm*.53)
   sleeve.quaternion.setFromUnitVectors(V(0,0,-1),end.applyAxisAngle(up,-angle).normalize())
  }
+ patientRig.update()
  contourQuilt(turn,arm)
 }
 const personAid=group(bedside)
@@ -276,7 +363,7 @@ function bodyState(){
  if(!personAid.visible&&op&&S.mode==='bed'&&poseDesc().tag==='turn'){respond(turnDoctor,'Assist',.69);respond(turnNurse,'Acknowledge')}
  personAid.visible=!!(op&&S.mode==='bed'&&(poseDesc().tag==='turn'||a.turn))
  if(personAid.visible&&a.turn){yieldWay(turnDoctor);yieldWay(turnNurse)}
- manikin.material=a.change?cape:linen
+ manikin.material=a.change?patientRig.dressed:patientRig.material
  patientPose(!op&&a.legs?1:0,+!!a.turn,+!!a.forearm,+!!a.pillow)
 }
 function poseCamera(){
