@@ -1,6 +1,6 @@
 // Repeatable in-engine frames and timings. No photographs or render proxies.
 const {open,shots}=require('./browser.cjs'),fs=require('fs'),path=require('path')
-const tag=process.argv[2]||'r37',only=process.argv.slice(3)
+const tag=process.argv[2]||'r38',only=process.argv.slice(3)
 const root=path.join(shots,tag)
 fs.mkdirSync(root,{recursive:true})
 const list=[

@@ -4,6 +4,12 @@
 
 独立的 Three.js / WebXR 协作分支。请在这个版本上优化，不与旧 Unity 主干直接合并。两种术式各含洗手护士 5 关、巡回护士 4 关。
 
+## R38 · 场景亮度与高分辨率渲染
+
+- 网页按 F8 或点顶部太阳图标调整亮度和渲染档位。默认使用自动档，可选 7680 × 4320 超采样。按 F9 可从当前三维机位直接输出 8K PNG 文件，画面中不含网页按钮和视频。切回自动、进入 VR 时释放大图缓冲。输出需要支持浮点帧缓冲且纹理和视口尺寸足够的 WebGL 2 设备。
+- PICO 直连启动页可调整亮度，新增双眼 4K 档。两只眼分别绘制 1920 × 2160，在 3840 × 2160 的同一张纹理上向 SteamVR 提交两个区域。保留流畅和清晰档。实际串流码率、头显分辨率及畸变校正仍由运行环境决定。
+- `node qa/display.cjs` 验证亮度、分辨率切换和 8K 导出。也可传入网页成品的 HTML 路径。用 `node qa/light.cjs r38` 采集固定机位。原有考核评分、按键和模型不变。
+
 ## R37 · 电影光影版
 
 [光照与成像](src/cinema.js)使用无影灯和顶灯照亮工作区，独立控制器械台、体位柜和视觉车的亮度。Web 和 PICO 共用灯光、反射环境、道具软阴影与材质。网页端在支持浮点帧缓冲的设备上增加接触阴影、地面反射和辉光。PICO 直连及浏览器 WebXR 直接绘制双眼，保留眼位相关的地胶反光和透明套高光。交互、计分和考试顺序沿用 R36。
@@ -20,11 +26,11 @@
 
 启动 `PICO直连版/手术护理实训-PICO直连版.exe`，保留旁边的 Runtime 目录。电脑用 PICO 互联连接头显，从头显启动 SteamVR，点「进入 VR」。详见[使用说明](pcvr/开始前请读.txt)。
 
-R37 在本机 WebView2 中执行同一套 Three.js 关卡。原生程序从 OpenVR 读取两眼视图及控制器位姿，经共享缓冲区把画面交给 D3D11，直接向 SteamVR 提交左右眼纹理。网页版本继续走 WebXR。未配置成绩服务时，个人成绩保存在本机直连版的独立存储区。
+R38 在本机 WebView2 中执行同一套 Three.js 关卡。原生程序从 OpenVR 读取两眼视图及控制器位姿，经共享缓冲区把画面交给 D3D11，直接向 SteamVR 提交左右眼纹理。网页版本继续走 WebXR。未配置成绩服务时，个人成绩保存在本机直连版的独立存储区。
 
 在 Windows x64 上准备好原始资源、三段授权视频、Visual Studio 2022 C++、Windows SDK、WebView2 运行时和 SteamVR。依次执行 `python build.py release`、`python share.py`、`python site.py`、`python pcvr/build.py`、`python pcvr/native_build.py`。最后一步使用 OpenVR SDK 和 WebView2 SDK，可通过 STEAMVR_PATH 指定 SteamVR 根目录。输出在 `outputs/PICO直连版`。只发内部教学包时要连同 Runtime 一起分发。
 
-`node qa/native-pico.cjs` 可模拟双眼视图和两只手柄并验证连续进退两次。`node qa/pcvr.cjs` 验证独立 WebXR 入口及视频。真机跟踪、手柄和画面仍需用 PICO 实测。本机诊断日志位于 `%LOCALAPPDATA%/NursingPico/stereo.log`，只记录计数和运行状态。
+`node qa/native-pico.cjs` 可模拟双眼视图和两只手柄并验证三个分辨率档的进入与退出。`node qa/pcvr.cjs` 验证独立 WebXR 入口及视频。真机跟踪、手柄和画面仍需用 PICO 实测。本机诊断日志位于 `%LOCALAPPDATA%/NursingPico/stereo.log`，只记录计数和运行状态。
 
 ## R34 · 工作人员入口
 

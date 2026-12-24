@@ -34,14 +34,14 @@ def main():
   blocks.append(dev/'detail.js')
  voices=dev/'speech.js'
  if voices.is_file():blocks.append(voices)
- script='\n'.join(txt(src/(key+'.js')) for key in ('shelves','engine','spatial','crew','platform','ward','instruments','openings','videoCart','models','state','supply','video','identify','film','assembly','cooperate','positioning','circulate','drive','movement','results','entry','gameui','interaction','xr','detail','grip','cinema','launch') if (src/(key+'.js')).exists())
+ script='\n'.join(txt(src/(key+'.js')) for key in ('shelves','engine','spatial','crew','platform','ward','instruments','openings','videoCart','models','state','supply','video','identify','film','assembly','cooperate','positioning','circulate','drive','movement','results','entry','gameui','interaction','xr','detail','grip','cinema','display','launch') if (src/(key+'.js')).exists())
  if release:
   script=script.split('if(qaMode)window.qa=')[0].replace("const qaMode=location.hash==='#qa'","const qaMode=false")
  runtime=txt(src/'runtime.html').replace("const lib=asset", "const bank=window.packed; const lib=asset")
  body=runtime+'\nconst course='+js(json.loads(txt(src/'course.json')))+';\n'+script+'\n'+txt(src/'foot.html')
  body=re.sub(r"""['"]__bin(\d+)__['"]""",r'bank[\1]',body)
  assert '__bin' not in body
- page=txt(src/'head.html')+'\n<style>\n'+txt(src/'gameui.css')+'\n'+txt(src/'entry.css')+'\n</style>\n'
+ page=txt(src/'head.html')+'\n<style>\n'+txt(src/'gameui.css')+'\n'+txt(src/'entry.css')+'\n'+txt(src/'display.css')+'\n</style>\n'
  target=out/'手术护理实训.html' if release else dev/'index.html'
  body=body.replace('正在准备三维实训室…','正在载入三维手术中心…')
  script=body[body.rfind('<script>')+8:body.rfind('</script>')]

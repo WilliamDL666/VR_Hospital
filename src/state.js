@@ -117,6 +117,7 @@ function summaryOf(n,k=op){
 }
 function doAction(command,ctx={}){
  if(!command)return
+ if(command==='display'){showDisplay();return}
  // Capture discrete changes to props even when no tween is needed.
  if(/^(x|change|pass|skip|drop|release):?/.test(command))renderer.shadowMap.needsUpdate=true
  let [name,...rest]=command.split(':'),i=Number(rest[0]),verb=rest[0],arg=Number(rest[1])

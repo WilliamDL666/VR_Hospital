@@ -70,6 +70,7 @@ window.pcvrNative=(()=>{
    if(this.done)return
    const gl=this.gl
    if(gl.isContextLost())throw Error('图形设备已重置')
+   if(gl.drawingBufferWidth!==this.w||gl.drawingBufferHeight!==this.h)throw Error('请退出 VR，选择较低画质重新进入')
    gl.readPixels(0,0,this.w,this.h,gl.RGBA,gl.UNSIGNED_BYTE,this.pixels)
    send('frame')
   }
@@ -93,5 +94,5 @@ window.pcvrNative=(()=>{
  })
  window.addEventListener('keydown',e=>{if(curr&&e.key==='Escape'){e.stopImmediatePropagation();curr.end()}},true)
  return {Layer,takeNotice(){const s=notice;notice='';return s},
-  request(high){return new Promise((resolve,reject)=>{if(curr||start){reject(Error('已启动'));return}notice='';start={resolve,reject};send(high?'high':'start')})}}
+  request(mode){return new Promise((resolve,reject)=>{if(curr||start){reject(Error('已启动'));return}notice='';start={resolve,reject};send(mode==='uhd'?'uhd':mode==='high'?'high':'start')})}}
 })()

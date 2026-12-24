@@ -18,6 +18,10 @@
 #pcvr output{font-size:.94em;color:#d4e1eb}
 #pcvr output:before{content:'';display:inline-block;vertical-align:.1em;width:.44em;height:.44em;background:currentColor;border-radius:50%;margin-right:.65em}
 #pcvr output.ok{color:var(--ice)}
+#pcvr .level{display:flex;align-items:center;gap:1.2em;margin-top:.65em;font-size:.96em;color:#c7dae6}
+#pcvr #pcvr-ev{accent-color:var(--ice);min-width:80px;flex:1;cursor:pointer}
+#pcvr #pcvr-value{color:#99f0df;min-width:4.9em;text-align:right;font-size:.93em;font-variant-numeric:tabular-nums}
+#pcvr #pcvr-size{font-size:.86em;color:#a9d1dc;margin-top:.46em;line-height:1.6;font-variant-numeric:tabular-nums}
 #pcvr .quality{margin:1em 0 0;font-size:.96em;color:#c7dae6}
 #pcvr .toggle{padding:3px;border:1px solid #81b6ce5c;border-radius:.61em;background:#0c2839ce}
 #pcvr button{font:inherit;cursor:pointer;border:none;border-radius:.56em;justify-content:center;box-shadow:none;min-height:0;transition:background-color .15s}
@@ -42,7 +46,7 @@
 <div id="pcvr" role="dialog" aria-modal="true" aria-labelledby="pcvr-title">
 <header>
 <div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M10 2h12v8h8v12h-8v8H10v-8H2V10h8zM2 16h8l3-4 5 8 3-4h9"/></svg>手术护理实训</div>
-<span class="badge">PICO　/　PC VR 37</span>
+<span class="badge">PICO　/　PC VR 38</span>
 </header>
 <div class="core">
 <div class="caption">机器人辅助手术</div>
@@ -50,7 +54,9 @@
 <div class="pcstate"><span class="line"><svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4M8 11q4-4 8 0m-6 2q2-2 4 0"/></svg>PICO 互联</span><output id="pcvr-pico">检测中</output></div>
 <div class="pcstate"><span class="line"><svg viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7Zm0 20V12m-9-5 9 5 9-5M7.5 4.5l9 5v5"/></svg>SteamVR</span><output id="pcvr-steam">检测中</output></div>
 <div class="pcstate"><span class="line"><svg viewBox="0 0 24 24"><path d="M4 5h16q2 0 2 3v9q0 2-3 2h-2q-2 0-3-2l-2-2-2 2q-1 2-3 2H5q-3 0-3-2V8q0-3 2-3Z"/><circle cx="7.5" cy="11.5" r="2.15"/><circle cx="16.5" cy="11.5" r="2.15"/></svg>VR 头显</span><output id="pcvr-xr">等待连接</output></div>
-<div class="quality"><span>头显画质</span><div class="toggle" role="group" aria-label="头显画质"><button id="pcvr-low" aria-pressed="true">流畅</button><button id="pcvr-high" aria-pressed="false">清晰</button></div></div>
+<div class="quality"><span>头显画质</span><div class="toggle" role="group" aria-label="头显画质"><button id="pcvr-low" aria-pressed="true">流畅</button><button id="pcvr-high" aria-pressed="false">清晰</button><button id="pcvr-uhd" aria-pressed="false" hidden>4K</button></div></div>
+<div id="pcvr-size" aria-live="polite"></div>
+<label class="level" for="pcvr-ev">场景亮度<input id="pcvr-ev" type="range" min="-40" max="90" step="5" value="20"><span id="pcvr-value">+0.20 EV</span></label>
 <p id="pcvr-hint" role="status">请戴上头显，在「PICO 互联」中连接这台电脑，然后启动 SteamVR。</p>
 <div class="actions">
 <button id="pcvr-go" class="main" disabled><svg viewBox="0 0 24 24"><path d="M5 3v18l15-9z"/></svg><span id="pcvr-label">载入中</span></button>

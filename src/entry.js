@@ -601,7 +601,7 @@ function entryTick(dt){
 function changingScreen(){
  const phase=changeStep===0?0:changeStep<5?1:changeStep===5?2:3
  const trail=['门禁','换鞋','领取消毒衣','更衣'].map((x,i)=>'<span class="'+(i===phase?'active':'')+'">'+x+'</span>').join('')
- return '<div class="lockerHUD"><div class="intakeTop"><strong>'+ico('cross')+' 入区准备</strong><div class="entryPhases">'+trail+'</div><div class="entryBtns">'+btn('practice','自由练习')+btn('vr','进入 VR')+btn('entryHelp','F1 操作提示')+btn('sound',ico(talk?'sound':'mute'),'','aria-label="语音提示"')+'</div></div>'+
+ return '<div class="lockerHUD"><div class="intakeTop"><strong>'+ico('cross')+' 入区准备</strong><div class="entryPhases">'+trail+'</div><div class="entryBtns">'+btn('practice','自由练习')+btn('vr','进入 VR')+btn('entryHelp','F1 操作提示')+displayButton()+btn('sound',ico(talk?'sound':'mute'),'','aria-label="语音提示"')+'</div></div>'+
  '<div class="entryObjective"><b>'+(changeStep+1)+' / 9</b>'+changingActions[changeStep]+'<i style="width:'+((changeStep+1)*100/9)+'%"></i></div>'+
  '<span id="entryPin" hidden></span><span class="intakeAim"></span>'+
  btn('approach',ico('view')+'<span id="intakeCue">走近目标</span>','intakeCue')+

@@ -590,10 +590,11 @@ async function startVR(){
   if(pc?.active){pc.failed();return}
   detectXR();back=screen;menu('vrHelp');return
  }
+ leaveUltra()
  xrRequesting=true
  let session=null,entered=false
  try{
-  session=window.pcvrNative?await window.pcvrNative.request(pc.scale>.8):await navigator.xr.requestSession('immersive-vr',{requiredFeatures:['local-floor'],optionalFeatures:['bounded-floor']})
+  session=window.pcvrNative?await window.pcvrNative.request(pc.quality):await navigator.xr.requestSession('immersive-vr',{requiredFeatures:['local-floor'],optionalFeatures:['bounded-floor']})
   pc?.watch?.(session)
   finishFlight();createXRBoard();xrFrames=0;xrNeutralY=null;xrPinned=false;xrStamp='';xrPose={eye:camera.position.clone(),aim:camTarget.clone()}
   xrRoot.visible=true;hot.hidden=true

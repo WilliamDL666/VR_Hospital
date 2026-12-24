@@ -48,8 +48,8 @@ const theatreShader=`
   float wash = wall*(1.-abs(N.y))*lift;
   float roomAO = 1.-.205*wall*(1.-cove)-.17*wall*(1.-smoothstep(.0,.71,max(wallDist.x,wallDist.y)));
   float pool = 1./(1.+dot(d,d)*(surgery?.18:.105));
-  float bounceLight = (.65+.35*pool+.065*lift)*roomAO;
-  reflectedLight.indirectDiffuse *= vec3(.80,.944,1.09)*bounceLight;
+  float bounceLight = (.77+.23*pool+.085*lift)*roomAO;
+  reflectedLight.indirectDiffuse *= vec3(.87,.962,1.065)*bounceLight;
   reflectedLight.directDiffuse *= (.66+.34*pool)*roomAO;
   reflectedLight.indirectDiffuse += diffuseColor.rgb*(1.-metalnessFactor)*(
     wash*(.008+.289*bay*bay)*vec3(.84,.94,1.05)+
@@ -65,8 +65,8 @@ const theatreShader=`
   }
   // Recessed wall surfaces and the outer floor are illuminated by the
   // surrounding indirect light. Preserve the task plane around the trolley.
-  float outer = (1.-pool)*(surgery?.42:.28);
-  float base = 1. - outer - wall*(.055+.14*(1.-lift));
+  float outer = (1.-pool)*(surgery?.27:.19);
+  float base = 1. - outer - wall*(.035+.09*(1.-lift));
   float sensitivity=mix(1.,base,clamp(.82+abs(N.y)*.18,0.,1.));
   reflectedLight.directDiffuse*=sensitivity;
   reflectedLight.indirectDiffuse*=sensitivity;
@@ -120,7 +120,7 @@ const theatreShader=`
     float r2=dot(delta,delta);
     ground *= (1.-.43*exp2(-1.18*r2)-.23*exp2(-.27*r2));
    }
-   float slab=(.64+.24*pool)*ground;
+   float slab=(.74+.17*pool)*ground;
    reflectedLight.directDiffuse *= slab;
    reflectedLight.indirectDiffuse *= mix(.48,1.,periphery)*slab;
    reflectedLight.directSpecular *= .54;
@@ -189,17 +189,17 @@ function lightRoom(){
   })
   const or=mode===2,stock=mode===1,detail=mode===-1,front=mode===0
   theatreSpace.value.set(or?orSpace.x:stock?3.58:4.18,or?orSpace.z:stock?3.66:3.1,mode)
-  scene.environmentIntensity=detail?.63:or?.32:.38
-  bounce.intensity=detail?.75:or?.29:.36
-  key.intensity=detail?1.85:or?1.16:1.25
-  fill.intensity=detail?.49:or?.56:.43
+  scene.environmentIntensity=detail?.63:or?.42:.47
+  bounce.intensity=detail?.75:or?.49:.56
+  key.intensity=detail?1.85:or?1.22:1.33
+  fill.intensity=detail?.49:or?.58:.48
   fill.position.set(-2.9,2.1,-4.73);fill.target.position.set(0,1,0)
   key.position.set(2.16,6.54,front?3.2:2.02)
   key.target.position.set(0,.22,front?.72:-.56)
   const s=or?6.52:front?11.28:4.65
   Object.assign(key.shadow.camera,{left:-s,right:s,top:s*.93,bottom:-s*.93,far:17})
   key.shadow.camera.updateProjectionMatrix()
-  procedureLight.intensity=or?6.15:stock?4.15:front?4.17:0
+  procedureLight.intensity=or?5.5:stock?3.94:front?4.00:0
   procedureLight.color.setHex(or?0xfff9f4:0xfff5e4)
   procedureLight.position.set(or?1.29:.44,or?2.37:2.94,or?.63:stock?-.18:.62)
   procedureLight.target.position.set(-.03,or?.94:1.1,or?.27:stock?-1.16:-1.21)
@@ -214,8 +214,8 @@ function lightRoom(){
 }
 function renderHospital(){
  lightRoom()
- if(!webFilm||isXR()||renderer.getRenderTarget()||bg.visible) renderer.render(scene,camera)
- else webFilm.draw()
+ if(!webFilm||isXR()||renderer.getRenderTarget()||(bg.visible&&!displayMode.ultra)) renderer.render(scene,camera)
+ else webFilm.draw(displayMode.ultra)
 }
 
 // Desktop path only. Linear HDR -> optical scatter and depth aware contact
@@ -255,7 +255,7 @@ function createWebFilm(){
   vec3 pair(float r){return texture2D(source,vUv+r*stride).rgb+texture2D(source,vUv-r*stride).rgb;}
   void main(){gl_FragColor=vec4(texture2D(source,vUv).rgb*.196+pair(1.38)*.298+pair(3.27)*.092+pair(5.12)*.012,1.);}
  `)
- const compose=screenPass({frame,depthTex:{value:image.depthTexture},veil:{value:pre.texture},pix,lens,floorPlane},`
+ const composeShader=`
   uniform sampler2D frame,depthTex,veil;
   uniform vec2 pix;
   uniform vec4 lens,floorPlane;
@@ -283,7 +283,7 @@ function createWebFilm(){
     occ+=max(0.,oblique-.125)*max(0.,1.-dd/(radius*radius));
     axis=mat2(-.73737,.67549,-.67549,-.73737)*axis;
    }
-   return max(.44,1.-occ*(2.28/14.));
+   return max(.52,1.-occ*(2.10/14.));
   }
   // Short reflected rays only for floor pixels. Fade near the view border,
   // disocclusions and high grazing angles, keeping the ceiling lobe underneath.
@@ -318,21 +318,50 @@ function createWebFilm(){
    if(abs(dot(eye,floorPlane.xyz)+floorPlane.w)<.004)color=satin(eye,color);
    color*=mix(vec3(ao),vec3(1.),smoothstep(.65,1.65,dot(color,vec3(.21,.72,.07))));
    vec2 uv=vUv-.5;
-   color*=1.-.41*dot(uv,uv);
+   color*=1.-.205*dot(uv,uv);
    color+=texture2D(veil,vUv).rgb*.145;
    gl_FragColor=vec4(color,1.);
    #include <tonemapping_fragment>
    #include <colorspace_fragment>
   }
- `,true)
+ `
+ const compose=screenPass({frame,depthTex:{value:image.depthTexture},veil:{value:pre.texture},pix,lens,floorPlane},composeShader,true)
  function blit(out,material){
   renderer.setRenderTarget(out);tri.material=material;renderer.render(pass,ortho)
  }
- function draw(){
+ // The high-resolution buffer has its own depth attachment. At 8K one
+ // sample per pixel replaces MSAA. Resolve the full sensor image before
+ // downsampling to the monitor so saved frames keep all 33,177,600 pixels.
+ const width8=7680,height8=4320
+ const supported8=Math.min(gl.getParameter(gl.MAX_TEXTURE_SIZE),gl.getParameter(gl.MAX_RENDERBUFFER_SIZE),gl.getParameter(gl.MAX_VIEWPORT_DIMS)[0])>=width8 &&
+  gl.getParameter(gl.MAX_VIEWPORT_DIMS)[1]>=height8
+ const master=new T.WebGLRenderTarget(1,1,{depthBuffer:false})
+ const highPass=screenPass({...compose.uniforms,toneMappingExposure:{value:1}},
+  '#include <tonemapping_pars_fragment>\n'+composeShader.replace(
+   '#include <tonemapping_fragment>\n   #include <colorspace_fragment>',
+   'gl_FragColor=sRGBTransferOETF(vec4(ACESFilmicToneMapping(color),1.));'))
+ const preview=screenPass({master:{value:master.texture},footprint:{value:new T.Vector2()}},`
+  uniform sampler2D master;
+  uniform vec2 footprint;
+  void main(){
+   vec2 a=footprint*.25,b=vec2(a.x,-a.y);
+   gl_FragColor=.25*(texture2D(master,vUv+a)+texture2D(master,vUv-a)+
+                      texture2D(master,vUv+b)+texture2D(master,vUv-b));
+  }
+ `)
+ function release8(){
+  if(master.width===1)return
+  master.setSize(1,1);image.setSize(2,2);image.samples=msaa
+  pre.setSize(2,2);soft.setSize(2,2)
+ }
+ function draw(ultra=false,photo=false){
+  ultra=ultra&&supported8
+  if(!ultra)release8()
   const ratio=Math.min(1,Math.sqrt(3900000/(view.width*view.height)))
-  const W=Math.round(view.width*ratio),H=Math.round(view.height*ratio)
+  const W=ultra?width8:Math.round(view.width*ratio),H=ultra?height8:Math.round(view.height*ratio)
   if(!W||!H)return
   if(image.width!==W||image.height!==H){
+   image.samples=ultra?0:msaa
    image.setSize(W,H);pix.value.set(1/W,1/H)
    const a=Math.ceil(W/4),b=Math.ceil(H/4)
    soft.setSize(a,b);pre.setSize(a,b)
@@ -350,9 +379,20 @@ function createWebFilm(){
    const dt=Math.max(1.,H/740)
    stride.value.set(dt/pre.width,0);scatter.uniforms.source.value=pre.texture;blit(soft,scatter)
    stride.value.set(0,dt/pre.height);scatter.uniforms.source.value=soft.texture;blit(pre,scatter)
-   blit(null,compose)
+   if(!ultra){blit(null,compose);return}
+   master.setSize(width8,height8)
+   highPass.uniforms.toneMappingExposure.value=renderer.toneMappingExposure
+   blit(master,highPass)
+   if(photo){
+    const rgba=new Uint8Array(width8*height8*4)
+    renderer.readRenderTargetPixels(master,0,0,width8,height8,rgba)
+    if(gl.isContextLost()||gl.getError()!==gl.NO_ERROR)throw Error('8K framebuffer unavailable')
+    return rgba
+   }
+   preview.uniforms.footprint.value.set(1/view.width,1/view.height)
+   blit(null,preview)
   }finally{renderer.setRenderTarget(null);renderer.info.autoReset=reset}
  }
- return {draw,msaa}
+ return {draw,msaa,supported8,release8,width8,height8}
 }
 const webFilm=createWebFilm()

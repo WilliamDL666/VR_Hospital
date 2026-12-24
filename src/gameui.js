@@ -1,4 +1,5 @@
 const icons={
+ sun:'M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19m0-14-1.4 1.4M6.4 17.6 5 19M17 12a5 5 0 1 1-10 0 5 5 0 0 1 10 0',
  cross:'M9 2h6v7h7v6h-7v7H9v-7H2V9h7z M5 12h4l1-2 3.3 4.3 1.2-2.3h4.4',
  arrow:'M4 12h16m-6-6 6 6-6 6',left:'M20 12H4m6-6-6 6 6 6',
  close:'m6 6 12 12m0-12L6 18',list:'M9 5H5v16h14V5h-4m-6-2h6v4H9z M8 12h8M8 16h6',
@@ -54,7 +55,7 @@ function completeScreen(){
 function playingHUD(){
  const role=whichRole(current),index=track(role).indexOf(current)+1
  const p=lesson.progress?.()
- let body='<header class="bar"><div class="row"><div class="brand">'+ico('cross')+roles[role]+'</div><i class="divider"></i><small class="hideSmall">'+C.name+'</small><div class="status"><b>'+number2(index)+'　'+stages[current]+'</b></div></div><div class="row"><span class="stat">'+scoreText(S.points)+' <small>/ '+limits[current]+' 分</small></span><i class="divider"></i>'+btn('sound',ico(talk?'sound':'mute'),'minor hideSmall','title="语音提示"')+btn('panel:help',ico('help'),'minor hideSmall','title="操作提示　F1"')+(exam?'':btn('menu:levels',ico('grid')+'选关','minor'))+btn('panel:skip','跳过本关')+'</div></header>'
+ let body='<header class="bar"><div class="row"><div class="brand">'+ico('cross')+roles[role]+'</div><i class="divider"></i><small class="hideSmall">'+C.name+'</small><div class="status"><b>'+number2(index)+'　'+stages[current]+'</b></div></div><div class="row"><span class="stat">'+scoreText(S.points)+' <small>/ '+limits[current]+' 分</small></span><i class="divider"></i>'+displayButton()+btn('sound',ico(talk?'sound':'mute'),'minor hideSmall','title="语音提示"')+btn('panel:help',ico('help'),'minor hideSmall','title="操作提示　F1"')+(exam?'':btn('menu:levels',ico('grid')+'选关','minor'))+btn('panel:skip','跳过本关')+'</div></header>'
  body+='<div class="task">'+(p?'<span class="idx">'+p+'</span>':'')+'<span>'+lesson.prompt()+'</span></div>'
  body+=walkingStage()?motionPanel():'<div class="tools">'+btn('wide','全景','minor')+btn('stagecam',ico('view')+'回正','minor','title="回到操作位置　R"')+'</div>'
  return body+lesson.ui()+footUI()

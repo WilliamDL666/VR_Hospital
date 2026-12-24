@@ -139,8 +139,10 @@ static void handle(const wstring& msg){
  if(msg==L"frame"&&state.load()==Posted){state=Ready;return;}
  if(msg==L"drop"&&state.load()==Posted){state=Free;return;}
  if(msg==L"nativeReady"){web->PostWebMessageAsString(L"online");return;}
- if((msg==L"start"||msg==L"high")&&!worker.joinable()){
-  width=msg==L"high"?2304:1792;height=msg==L"high"?1248:960;
+ if((msg==L"start"||msg==L"high"||msg==L"uhd")&&!worker.joinable()){
+  // Side-by-side 4K UHD. Each half is a distinct 1920 x 2160 projection.
+  width=msg==L"uhd"?3840:msg==L"high"?2304:1792;
+  height=msg==L"uhd"?2160:msg==L"high"?1248:960;
   buffer.Reset();data=nullptr;
   ComPtr<ICoreWebView2_17> v;
   if(FAILED(web.As(&v))||FAILED(env->CreateSharedBuffer(Pixels+width*height*4,&buffer))||
@@ -157,7 +159,7 @@ static LRESULT CALLBACK windowProc(HWND w,UINT m,WPARAM a,LPARAM b){
  case WM_SIZE:fit();return 0;
  case PoseMsg:if(runVR&&web)web->PostWebMessageAsString(L"pose");return 0;
  case CountMsg:if(runVR){
-   auto title=L"手术护理实训 · SteamVR 直连 · 已送达 "+std::to_wstring(a)+L" 帧 · 手柄 "+std::to_wstring(b);
+   auto title=L"手术护理实训 · SteamVR 直连 · "+std::to_wstring(width)+L"×"+std::to_wstring(height)+L" · 已送达 "+std::to_wstring(a)+L" 帧 · 手柄 "+std::to_wstring(b);
    SetWindowTextW(w,title.c_str());}return 0;
  case DoneMsg:
   if(worker.joinable())worker.join();

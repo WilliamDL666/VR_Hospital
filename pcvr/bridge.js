@@ -4,7 +4,7 @@ window.pcvrPlayer=(()=>{
  const host=get(),title=get('title'),cta=get('go'),info=get('hint'),label=get('label')
  const app=document.getElementById('app'),loading=document.getElementById('load')
  const live=new EventSource('live')
- let active=true,game=null,status=null,available=false,busy=false,problem='',high=false,probe=0,lastTry=0,offline=false
+ let active=true,game=null,status=null,available=false,busy=false,problem='',mode='low',probe=0,lastTry=0,offline=false
  app.inert=true
  const native=window.pcvrNative
  if(native)host.querySelector('.badge').textContent='PICO　/　SteamVR 直连'
@@ -96,14 +96,19 @@ window.pcvrPlayer=(()=>{
   e.stopImmediatePropagation()
   if(e.code==='Enter'&&document.activeElement?.tagName!=='BUTTON'&&!e.repeat){e.preventDefault();cta.click()}
  },true)
- function quality(on){
-  high=on
-  get('low').setAttribute('aria-pressed',String(!on));get('high').setAttribute('aria-pressed',String(on))
-  try{localStorage.setItem('pcvr:quality',on?'high':'low')}catch{}
+ function quality(name){
+  if(busy)return
+  mode=name==='uhd'&&native?'uhd':name==='high'?'high':'low'
+  for(const option of ['low','high','uhd'])get(option).setAttribute('aria-pressed',String(mode===option))
+  const dims={low:'1792 × 960',high:'2304 × 1248',uhd:'3840 × 2160　·　单眼 1920 × 2160'}
+  get('size').textContent=native?'双眼 '+dims[mode]:'分辨率由浏览器和头显确定'
+  try{localStorage.setItem('pcvr:quality',mode)}catch{}
  }
- try{quality(localStorage.getItem('pcvr:quality')==='high')}catch{}
- get('low').onclick=()=>quality(false)
- get('high').onclick=()=>quality(true)
+ get('uhd').hidden=!native
+ let saved
+ try{saved=localStorage.getItem('pcvr:quality')}catch{}
+ quality(saved)
+ for(const key of ['low','high','uhd'])get(key).onclick=()=>quality(key)
  get('desktop').onclick=()=>{if(game&&!busy)show(false)}
  cta.onclick=()=>{
   if(!game||busy)return
@@ -139,7 +144,8 @@ window.pcvrPlayer=(()=>{
    draw();check(true)
   },
   get active(){return active},
-  get scale(){return high ? .91 : .62},
+  get quality(){return mode},
+  get scale(){return mode==='low'?.62:mode==='high'?.91:1},
   entered(){busy=false;probe=0;show(false)},
   end(){show(true);notice=native?.takeNotice()||notice;if(notice){problem=notice;notice='';draw()}},
   failed(error){

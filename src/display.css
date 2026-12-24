@@ -1,0 +1,23 @@
+#picture{position:fixed;inset:clamp(20px,11vh,115px) clamp(12px,3.5vw,70px) auto auto;margin:0;width:min(370px,94vw);max-height:82vh;overflow:auto;box-sizing:border-box;padding:21px 23px 23px;color:#f5ffff;border-radius:17px;border:1px solid #9cc6d54a;background:#0e2c3af7;box-shadow:0 15px 45px #03192545;font:500 15px/1.5 system-ui,"Microsoft YaHei",sans-serif;text-align:left}
+#picture::backdrop{background:transparent}
+#picture .pictureHead,#picture .pictureEnds,#picture label,#picture .pictureOptions{display:flex;align-items:center;justify-content:space-between;gap:6px}
+#picture .pictureHead{font-size:19px;margin:0 0 19px}
+#picture .pictureHead.sub{font-size:15px;border-top:1px solid #8cb5cc42;padding-top:17px;margin:16px 0 11px}
+#picture button{font:inherit;min-height:0;padding:9px 12px;border:0;border-radius:9px;box-shadow:none;background:none;color:#d0e6ed;display:flex;align-items:center;justify-content:center;gap:9px;cursor:pointer;transition:background .15s}
+#picture button:focus-visible,#picture input:focus-visible{outline:2px solid #84f2dc;outline-offset:2px}
+#picture svg{height:19px;width:19px}
+#picture #pictureClose{padding:6px}
+#picture #pictureClose:hover{background:#2b4c59}
+#picture input{margin:16px 0 5px;accent-color:#79ecd9;display:block;width:100%;cursor:pointer}
+#pictureReadout{font-variant-numeric:tabular-nums;color:#85f1dd}
+#picture .pictureEnds,#picture small,#picture p{font-size:13px;color:#b4cbd5;letter-spacing:0;line-height:1.6}
+#picture .pictureEnds button{padding:3px 6px;color:#84e6d5;font-size:13px}
+#picture .pictureOptions{border:1px solid #87b4c543;border-radius:12px;background:#091c27;padding:4px}
+#picture .pictureOptions button{flex:1;font-size:14px}
+#picture .pictureOptions button:hover{background:#183945}
+#picture .pictureOptions button[aria-pressed=true]{color:#a1ffed;background:#155052;font-weight:700}
+#picture #pictureSave{width:100%;background:#7ee4d4;color:#102c37;font-weight:700}
+#picture #pictureSave:hover{background:#9af0df}
+#picture kbd{display:inline-block;background:#13423d22;padding:2px 6px;font:600 12px system-ui;border:0;border-radius:4px}
+#picture small{display:block;text-align:center;margin-top:9px;font-size:12px}
+#picture button:disabled{opacity:.48;cursor:default}
