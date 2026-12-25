@@ -620,10 +620,41 @@ function rolesScreen(){
  return entrancePage('选择角色',(changeStep===8?'<div class="entryReady">9 / 9　更衣完成</div>':'')+'<div class="roleGrid">'+content+'</div>',btn('roleOK','选择术式'+ico('arrow'),'primary',examRole<0?'disabled':''))
 }
 function caseScreen(){
- const test=examRole>=0
- const list=course.map((c,i)=>btn('pickCase:'+i,c.name+ico(test&&caseChoice===i?'tick':'arrow'),caseChoice===i?'selected':'','aria-pressed="'+(caseChoice===i)+'"')).join('')
- return entrancePage('选择术式','<div class="caseList">'+list+'</div>',
- test?btn('roles',ico('left')+roles[examRole])+btn('startExam','进入考核'+ico('arrow'),'primary',caseChoice<0?'disabled':''):btn('roles',ico('left')+'选择考核角色'))
+ const test=examRole>=0, name=course[caseChoice]?.name||'请选择术式'
+ const header=btn('caseToggle','<span>'+name+'</span><i aria-hidden="true"></i>','caseToggle',
+  'id="caseToggle" aria-haspopup="listbox" aria-controls="caseOptions" aria-expanded="'+caseOpen+'"')
+ const list=course.map((c,i)=>{
+  const selected=i===caseChoice
+  return btn('pickCase:'+i,c.name+(selected?ico('tick'):''),selected?'selected':'',
+   'role="option" aria-selected="'+selected+'" tabindex="'+(i===Math.max(0,caseChoice)?0:-1)+'"')
+ }).join('')
+ const actions=test?btn('roles',ico('left')+roles[examRole])+btn('startExam','进入考核'+ico('arrow'),'primary',caseChoice<0?'disabled':''):btn('roles',ico('left')+'选择考核角色')
+ return '<div class="entryPage casePage"><div class="caseBody"><h1>手术室护士虚拟仿真考核实训</h1>'+
+  '<div class="caseRule" aria-hidden="true"><i></i></div><div class="casePanel"><div class="caseDropdown">'+header+
+  '<div id="caseOptions" role="listbox" aria-label="术式"'+(caseOpen?'':' hidden')+'>'+list+'</div></div>'+
+  '<div class="caseActions">'+actions+'</div></div></div>'+entryTop(test)+'</div>'
+}
+function setCaseOpen(open){
+ caseOpen=open
+ $('caseToggle').setAttribute('aria-expanded',String(open))
+ $('caseOptions').hidden=!open
+ drawXR();invalidate()
+}
+function caseKey(e){
+ if(e.key==='Escape'&&caseOpen){
+  e.preventDefault();setCaseOpen(false);$('caseToggle').focus();return true
+ }
+ if(!['ArrowDown','ArrowUp','Home','End'].includes(e.key))return false
+ e.preventDefault()
+ if(!caseOpen)setCaseOpen(true)
+ const items=Array.from($('caseOptions').children)
+ const idx=items.indexOf(document.activeElement),last=items.length-1
+ let next=idx<0?(caseChoice>=0?caseChoice:e.key==='ArrowUp'?last:0):idx+(e.key==='ArrowUp'?-1:1)
+ if(e.key==='Home')next=0
+ if(e.key==='End')next=last
+ next=Math.max(0,Math.min(last,next))
+ items.forEach((item,i)=>item.tabIndex=i===next?0:-1)
+ items[next].focus();return true
 }
 function initEntry(){
  // Large inline PNGs exceed CSS custom-property limits. Use one object URL per local asset.

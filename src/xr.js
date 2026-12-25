@@ -347,7 +347,7 @@ function xrPanelRaw(){
   detail=S.enabler!=null?(S.stick!=null?'双手控制中':'已使能'):'等待双手同时操作'
  }
  for(const b of hud.querySelectorAll('button[data-do]')){
-  if(b.disabled)continue
+  if(b.disabled||screen==='cases'&&b.closest('[hidden]'))continue
   const cmd=b.dataset.do
   if(['approach','entryHelp'].includes(cmd)||cmd.startsWith('change:')||cmd==='x:drag'||cmd==='vr'||cmd==='x:angle'||cmd==='foot:crouch'||seen.has(cmd)||b.closest('.stockcols'))continue
   let label=(b.innerText||b.getAttribute('aria-label')||b.title||b.textContent||'').replace(/\s+/g,' ').trim(), note=''
@@ -424,7 +424,7 @@ function drawXR(){
   y0=660;y1=757;cols=4;rows=1
  }
  const macro=!screen&&current===1&&S.held>=0
- const pool=list.filter(o=>macro?o.cmd?.startsWith('x:choice:'):!laser||!o.latch)
+ const pool=screen==='cases'?[]:list.filter(o=>macro?o.cmd?.startsWith('x:choice:'):!laser||!o.latch)
  if(macro){
   xrPopupRect(xrFilm,[-636,52,621,419],621,419)
   const edits=list.filter(o=>!o.cmd?.startsWith('x:choice:'))
@@ -436,7 +436,26 @@ function drawXR(){
  if(!cinema&&!laser&&pool.length<2)cols=1
  const tw=(w+13)/cols,th=(y1-y0)/rows
  pool.slice(xrPage*count,(xrPage+1)*count).forEach((item,i)=>tile(item,x0+i%cols*tw,y0+Math.floor(i/cols)*th,tw-13,th-11))
- if(!cinema&&!laser&&!macro){
+ if(screen==='cases'){
+  // A single column keeps the trigger fixed while the list opens below it.
+  const trigger=list.find(o=>o.cmd==='caseToggle'),options=list.filter(o=>o.cmd.startsWith('pickCase:'))
+  const row=(item,y,head=false)=>{
+   box(45,y,1110,98,head?'#285678':item.selected?'#26667c':'#1c3c56',14)
+   label(item.label,86,y+49,36,'#f5fbff',950)
+   if(head){
+    const d=caseOpen?-10:10
+    g.beginPath();g.moveTo(1066,y+49-d);g.lineTo(1086,y+49+d);g.lineTo(1106,y+49-d)
+    g.strokeStyle='#bce8ff';g.lineWidth=5;g.stroke()
+   }else if(item.selected)label('✓',1086,y+49,42,'#92f8e1',60,'center')
+   xrRects.push({...item,x:45,y,w:1110,h:98})
+  }
+  row(trigger,182,true)
+  options.forEach((item,i)=>row(item,296+i*106))
+  const confirm=list.find(o=>o.cmd==='startExam')
+  tile(list.find(o=>o.cmd==='roles'),45,546,examRole<0?1110:543,101)
+  if(examRole>=0)tile(confirm||{label:'进入考核'},612,546,543,101)
+  label(caseOpen?'扣动扳机选择术式':caseChoice<0?'扣动扳机展开术式列表':'确认术式后进入考核',600,710,29,'#abc8d2',1070,'center',400)
+ }else if(!cinema&&!laser&&!macro){
   if(pages>1){
    if(xrPage>0)tile({cmd:'pageXR:-1',label:'上一页'},39,670,250,74,true)
    if(xrPage<pages-1)tile({cmd:'pageXR:1',label:'下一页'},906,670,250,74,true)

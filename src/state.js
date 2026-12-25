@@ -8,7 +8,7 @@ const shuffled=list=>{let a=list.slice();for(let i=a.length-1;i>0;i--){const j=M
 function newAttempt(){return {seen:false,done:false,skipped:false,points:0,wrong:0,omit:0,events:[],step:0,held:-1,view:'',last:'',memo:{},once:{}}}
 const freshBook=()=>course.map(()=>stages.map(newAttempt))
 const practiceBook=freshBook()
-let attempts=practiceBook,exam=false,examRole=-1,caseChoice=-1,examRun=null
+let attempts=practiceBook,exam=false,examRole=-1,caseChoice=-1,caseOpen=true,examRun=null
 function startExam(){
  if(screen!=='cases'||![0,1].includes(caseChoice)||![0,1].includes(examRole))return
  attempts=freshBook();exam=true;examRun=scoreId();op=caseChoice;C=course[op]
@@ -16,7 +16,7 @@ function startExam(){
 }
 function returnHome(){
  leaveLesson();stopVideo();op=current=-1;lesson=S=C=null;back='';attempts=practiceBook
- exam=false;examRun=null;caseChoice=-1;screen='cases';titleScene();renderUI()
+ exam=false;examRun=null;caseChoice=-1;caseOpen=true;screen='cases';titleScene();renderUI()
 }
 let op=-1,current=-1,S=null,C=null,lesson=null,screen='changing',back='',hint='',talk=true,expanded=false
 const total=(role,k=op)=>track(role).reduce((s,n)=>s+attempts[k][n].points,0)
@@ -83,7 +83,7 @@ function menu(key){
  if(motion){say('请等当前动作完成');return}
  if(videoOpen){stopVideo();if(current===2)S.watched=true}
  if(key==='cases'){
-  leaveLesson();current=-1;S=null;lesson=null;op=-1;titleScene()
+  caseOpen=true;leaveLesson();current=-1;S=null;lesson=null;op=-1;titleScene()
  }
  if(key==='levels'||key==='scores')clearSound()
  cancelHolding();pressedKeys.clear();clearHint();screen=key;renderUI()
@@ -145,7 +145,13 @@ function doAction(command,ctx={}){
  if(name==='close'){closeMenu();return}
  if(name==='panel'){if(!motion){back=screen;menu(verb)}return}
  if(name==='menu'){back='';menu(verb);return}
- if(name==='pickCase'&&screen==='cases'){if(examRole<0)choose(i);else {caseChoice=i;renderUI()}return}
+ if(name==='caseToggle'&&screen==='cases')return setCaseOpen(!caseOpen)
+ if(name==='pickCase'&&screen==='cases'&&course[i]){
+  if(examRole<0)return choose(i)
+  caseChoice=i;caseOpen=false;renderUI()
+  if(!isXR())$('caseToggle').focus({preventScroll:true})
+  return
+ }
  if(name==='level'){enter(i);return}
  if(name==='retry'){enter(i,true);return}
  if(name==='next'){if(S?.done&&screen==='complete')nextStage();return}

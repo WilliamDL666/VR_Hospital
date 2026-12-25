@@ -181,6 +181,7 @@ window.addEventListener('blur',()=>{pressedKeys.clear();cancelHolding()})
 function delegateBtn(e){return e.target.closest('[data-do]')}
 for(let root of [hud,hot]){
  root.addEventListener('click',e=>{
+  if(screen==='cases'&&caseOpen&&!isXR()&&!e.target.closest('.caseDropdown'))setCaseOpen(false)
   const b=delegateBtn(e);if(!b||b.disabled||b.dataset.latch||b.dataset.hold||isXR())return
   e.preventDefault();e.stopPropagation();doAction(b.dataset.do,{source:'ui',el:b})
  })
@@ -197,6 +198,7 @@ for(let root of [hud,hot]){
 window.addEventListener('keydown',e=>{
  if(isXR()||e.metaKey||e.ctrlKey||e.altKey||e.target.matches('input,textarea'))return
  if(screen==='changing'&&entryKey(e))return
+ if(screen==='cases'&&caseKey(e))return
  if(e.key==='F1'){e.preventDefault();if(current>=0&&!videoOpen&&!screen)doAction('panel:help');return}
  if(e.key==='Escape'){if(!motion){if(screen)closeMenu();else if(current>=0){if(exam){back='';menu('help')}else menu('levels')}}return}
  if(e.repeat)return

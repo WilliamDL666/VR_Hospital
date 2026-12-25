@@ -14,8 +14,44 @@
 #app .roleCard.selected:after{content:'✓';position:absolute;right:.65rem;top:.5rem;background:#88f5de;color:#11445a;width:1.6rem;line-height:1.6rem;border-radius:50%}
 .portrait{width:100%;aspect-ratio:.78;background:var(--roles) 7.3% 70.1% / 490% auto no-repeat}
 .portrait1{background-position:36.35% 70.1%}
-#app .caseList{display:grid;gap:1.25rem}
-#app .caseList button{justify-content:space-between;font-size:clamp(20px,1.63vw,38px);font-weight:600;min-height:4.12em;text-align:left;padding:0 1.36em}
+/* Surgery picker. The backdrop is the same operating room used in the lobby. */
+#app .casePage{
+ --case-line:#95d7ff80;--case-cyan:#9ee4ff;--case-glass:linear-gradient(110deg,#244965b8,#4770928a);
+ display:flex;flex-direction:column;align-items:flex-start;gap:1rem;
+ padding:10.8vh 2.4vw 3vh 5.6vw;
+ background-image:linear-gradient(90deg,#06193087,#0f28441a 57%,transparent 82%),var(--hall)
+}
+#app .caseBody{width:min(47.5vw,90vh,60rem);container-type:inline-size}
+#app .caseBody h1{margin:0;font-size:7.42cqw;line-height:1.2;font-weight:700;letter-spacing:.014em;color:white;white-space:nowrap;text-shadow:0 3px 16px #03193661}
+#app .caseRule{height:2px;position:relative;margin:4.1cqw .8cqw 6.6cqw;background:linear-gradient(90deg,#8acfffb0,#99dcff3d 16%,#74c7ff 35%,#defaff 46%,#78beec 62%,#a0d1ff40 84%,#8acfffb0);box-shadow:0 0 12px #86d7ff7a}
+#app .caseRule:before,#app .caseRule:after{content:"";position:absolute;width:1.3cqw;aspect-ratio:1;top:50%;transform:translateY(-50%);border:1px solid var(--case-cyan);border-radius:50%;box-shadow:0 0 8px #79d0ffb0;background:#194468}
+#app .caseRule:before{left:-.8cqw}
+#app .caseRule:after{right:-.8cqw}
+#app .caseRule i{position:absolute;inset:-1px 23% -2px 18%;background:radial-gradient(ellipse at center,#effaff 2%,#83cafa9c 18%,transparent 56%);filter:drop-shadow(0 0 4px #57c7ff)}
+#app .caseRule i:before,#app .caseRule i:after{content:"";position:absolute;width:14%;inset-block:-1px;background:repeating-linear-gradient(45deg,#97d9ff98 0 2px,transparent 2px 1.5cqw)}
+#app .caseRule i:after{right:0;transform:scaleX(-1)}
+#app .casePanel{border-radius:.74em;padding:.78em;border:1px solid var(--case-line);background:linear-gradient(115deg,#122e497a,#4277a235);backdrop-filter:blur(5px);box-shadow:0 12px 50px #001a3238,inset 0 1px 13px #9edcff2b;position:relative;font-size:clamp(16px,3.7cqw,36px)}
+#app .casePanel:before{content:"";position:absolute;inset:-1px;pointer-events:none;border:1px solid var(--case-cyan);border-radius:inherit;mask:linear-gradient(to right,black,transparent 12%,transparent 88%,black) intersect,linear-gradient(to bottom,black,transparent 25%,transparent 75%,black)}
+#app .casePanel button,#app .casePage .mast button{color:#f6fbff;min-height:max(44px,2.42em);border-radius:.42em;border-color:var(--case-line);background:var(--case-glass);backdrop-filter:none}
+#app .caseDropdown button{width:100%;font-size:1em;justify-content:space-between;min-height:max(44px,2.42em);padding:.42em .92em}
+#app .caseToggle i{width:.53em;height:.53em;margin-right:.22em;border:solid currentColor;border-width:0 .11em .11em 0;transform:rotate(45deg) translate(-12%,-12%);transition:transform .16s}
+#app .caseToggle[aria-expanded=true] i{transform:rotate(225deg) translate(-12%,-12%)}
+#caseOptions{margin-top:.4em;border:1px solid #82c4f060;border-radius:.42em;background:linear-gradient(105deg,#091d33dc,#142d46aa);box-shadow:inset 0 1px 10px #73c1ff20;padding:.13em}
+#app #caseOptions button{background:transparent;border-color:transparent;border-radius:.3em;font-weight:500;box-shadow:none}
+#app #caseOptions button+button{border-top:1px solid #9fd8ff24}
+#app #caseOptions button.selected{color:#bcf5ff;background:#477a9c77;font-weight:700}
+#app #caseOptions button:is(:hover,:focus-visible),#app .casePage .caseToggle:hover,#app .casePage .mast button:hover,#app .caseActions button:not(:disabled):hover{background-color:#538cbc85;border-color:var(--case-cyan);color:white}
+#app #caseOptions button:active,#app .casePage button:not(:disabled):active{background-color:#35688f}
+#app .caseActions{display:flex;gap:.5em;margin-top:.55em}
+#app .caseActions button{font-size:.92em;flex:1}
+#app .caseActions button.primary{background:linear-gradient(115deg,#2c628c,#357aa3);border-color:#96ddff;box-shadow:inset 0 1px 10px #b8efff44;color:#fff}
+#app .caseActions button:disabled{opacity:.64}
+#app .casePage .mast{margin:auto 0 0 auto}
+#app .casePage .mast .brand{display:none}
+#app .casePage .mast button{background-color:#143453ad;box-shadow:inset 0 0 12px #9dd5ff36;backdrop-filter:blur(7px);font-size:clamp(14px,1.46vw,28px)}
+@media(max-aspect-ratio:1/1){#app .entryPage.casePage{padding:10vh 5vw 4vh;background-position:68% center}#app .caseBody{width:90vw}#app .casePage .mast .row{flex-wrap:wrap;justify-content:flex-end}}
+@media(max-height:520px){#app .entryPage.casePage{padding-block:4vh;gap:2vh}#app .caseBody{width:min(88vw,clamp(300px,87vh,56vw))}#app .caseRule{margin-block:3cqw 4cqw}#app .casePanel{padding:.5em}#app .casePage .mast button{min-height:38px}}
+@media(prefers-reduced-motion:reduce){#app .casePage button,#app .caseToggle i{transition:none}}
 #app .entryReady{margin-bottom:1.2rem;color:#83efd9}
 #app .entryActions{margin-top:4vh;align-items:center}
 #app .entryActions .primary,.lockerStep .primary{min-width:9em;font-size:1.14rem;font-weight:bold;padding:.78em 1.4em}
@@ -49,4 +85,4 @@
 #app .syncLine[data-state="saved"]{color:#84f3d3}
 #app .syncLine[data-state="error"]{color:#ffcf8d}
 @media(max-aspect-ratio:1/1){#app .entryBody{width:86vw;left:7vw}#app .entryPage{background-position:37% center}#app .entryPage .mast,#app .lockerHUD .mast{flex-wrap:wrap;gap:.4rem}#app .reviewGoods{flex-direction:column;gap:.3rem}#app .lockerStep{flex-direction:column}}
-@media(max-height:520px){#app .entryBody{width:72vh;top:56%}#app .entryBody h1{font-size:1.55rem}#app .entryRule{margin:1vh 0 2vh}#app .entryActions{margin-top:2vh}#app .caseList button{min-height:2.6em}#app .roleCard span{font-size:1rem;padding:.31em 0}}
+@media(max-height:520px){#app .entryBody{width:72vh;top:56%}#app .entryBody h1{font-size:1.55rem}#app .entryRule{margin:1vh 0 2vh}#app .entryActions{margin-top:2vh}#app .roleCard span{font-size:1rem;padding:.31em 0}}

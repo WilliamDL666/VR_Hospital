@@ -48,7 +48,20 @@ function simulate(){
   }
 
   ok('gate to roles',screen==='roles')
-  tap('practice');screenshot('xr-cases');tap('pickCase:0');screenshot('xr-levels')
+  const caseRows=()=>xrRects.filter(r=>r.cmd.startsWith('pickCase:'))
+  tap('role:1');tap('roleOK')
+  ok('exam requires a procedure',!xrRects.some(r=>r.cmd==='startExam'))
+  screenshot('xr-cases-exam')
+  tap('pickCase:0')
+  ok('exam selected and collapsed',caseRows().length===0&&caseChoice===0&&xrRects.some(r=>r.cmd==='startExam'))
+  tap('caseToggle',left);tap('pickCase:1',left)
+  ok('reselect does not start exam',caseChoice===1&&screen==='cases'&&!exam)
+  tap('practice');tap('caseToggle')
+  ok('no hidden procedure hit targets',caseRows().length===0)
+  tap('caseToggle')
+  const rows=caseRows()
+  ok('two separate procedure rows',rows.length===2&&rows[0].y+rows[0].h<rows[1].y)
+  screenshot('xr-cases');tap('pickCase:0');screenshot('xr-levels')
   tap('level:0');ok('supplies',current===0&&!screen)
   const at=standPoint();left.source.gamepad.axes[3]=-1
   for(let i=0;i<8;i++)xrMove(left,.04)
